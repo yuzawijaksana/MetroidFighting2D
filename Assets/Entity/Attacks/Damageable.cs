@@ -138,9 +138,6 @@ public class Damageable : MonoBehaviour
                 if (otherDamageable != null && otherDamageable != this)
                 {
                     // Only apply contact damage if the OTHER character is the player
-                    EnemyAIController enemyController = otherDamageable.GetComponentInParent<EnemyAIController>();
-                    if (enemyController != null) continue;
-
                     if (!otherDamageable.receivesContactDamage) continue;
 
                     stillColliding.Add(otherDamageable);
@@ -560,12 +557,6 @@ public class Damageable : MonoBehaviour
         if (otherDamageable != null && otherDamageable != this)
         {
             // Only apply contact damage if the OTHER character is the player, not if it's an enemy
-            EnemyAIController enemyController = otherDamageable.GetComponentInParent<EnemyAIController>();
-            if (enemyController != null)
-            {
-                return; // Skip contact damage for enemies
-            }
-
             if (!otherDamageable.receivesContactDamage) return;
 
             // Check cooldown for this specific target

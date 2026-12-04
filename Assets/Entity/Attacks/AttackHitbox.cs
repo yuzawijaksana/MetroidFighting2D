@@ -74,17 +74,17 @@ public class AttackHitbox : MonoBehaviour
 
     private void Start()
     {
-        playerController = GetComponentInParent<PlayerController>();
+        // playerController = GetComponentInParent<PlayerController>();
         
-        // If no PlayerController found, check for EnemyAIController (for enemy attacks)
-        if (playerController == null)
-        {
-            EnemyAIController enemyController = GetComponentInParent<EnemyAIController>();
-            if (enemyController == null)
-            {
-                Debug.LogWarning("Neither PlayerController nor EnemyAIController found. AttackHitbox may not function properly.");
-            }
-        }
+        // // If no PlayerController found, check for EnemyAIController (for enemy attacks)
+        // if (playerController == null)
+        // {
+        //     EnemyAIController enemyController = GetComponentInParent<EnemyAIController>();
+        //     if (enemyController == null)
+        //     {
+        //         Debug.LogWarning("Neither PlayerController nor EnemyAIController found. AttackHitbox may not function properly.");
+        //     }
+        // }
     }
 
     private void Update()
