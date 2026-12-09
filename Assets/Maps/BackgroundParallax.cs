@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// BackgroundController — Script parallax background: auto-scroll (menu utama) atau
+// BackgroundParallax — Parallax background: auto-scroll (menu) atau ikut kamera (gameplay), tile berulang.
 //               parallax mengikuti kamera saat gameplay, dengan tile berulang.
 // Dipakai/dihubungkan ke: kamera gameplay (parallaxEffect),
 //               background scene MainMenu (autoScroll).

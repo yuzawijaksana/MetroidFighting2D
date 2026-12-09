@@ -1,5 +1,5 @@
-// ============================================================
-// CameraShake — Berisi kelas CameraController (nama file ≠ nama kelas).
+﻿// ============================================================
+// CameraController — Singleton kamera: offset atas/bawah (gaya Hollow Knight) + Shake() via Perlin noise.
 // CameraController: singleton yang menggeser offset kamera saat player melihat
 // atas/bawah (gaya Hollow Knight) dan menyediakan Shake() via Perlin noise.
 // Dipakai/dihubungkan ke: CinemachineCamera, CinemachineGroupFraming,
