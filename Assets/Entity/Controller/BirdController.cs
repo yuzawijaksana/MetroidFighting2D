@@ -1,3 +1,9 @@
+// ============================================================
+// BirdController â€” Behavior karakter burung (ICharacterBehavior): gravity
+// khusus terbang dan serangan light/heavy/air.
+// Dipakai/dihubungkan ke: PlayerAttack (PerformAttack dipanggil dari sana),
+// PlayerController, CharacterAnimationController, Animator/Rigidbody2D/BoxCollider2D.
+// ============================================================
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
@@ -15,7 +21,7 @@ public class BirdController : MonoBehaviour, ICharacterBehavior
     private CharacterAnimationController animController;
 
     [Header("Bird Settings")]
-    [SerializeField] private float birdGravityReset = 2.5f; // Gravity scale for the bird
+    [SerializeField] private float birdGravityReset = 2.5f; // Skala gravitasi untuk burung
 
     [Header("Bird Collider Settings")]
     [SerializeField] private float wallSlideShrinkX = 1.0f;
@@ -59,7 +65,8 @@ public class BirdController : MonoBehaviour, ICharacterBehavior
             { PlayerAttack.AttackType.SideHeavy, HandleSideHeavyAttack },
             { PlayerAttack.AttackType.DownHeavy, HandleDownHeavyAttack },
             { PlayerAttack.AttackType.Recovery, HandleRecoveryAttack },
-            { PlayerAttack.AttackType.GroundPound, HandleGroundPoundAttack }
+            { PlayerAttack.AttackType.GroundPound, HandleGroundPoundAttack },
+            { PlayerAttack.AttackType.SprintAttack, HandleSprintAttack }
         };
     }
 
@@ -174,6 +181,32 @@ public class BirdController : MonoBehaviour, ICharacterBehavior
         animController?.SetTrigger("GroundPound");
         float animLength = animController.GetAnimationLength("playerBird_groundPound");
         StartCoroutine(ResetIdleAfterDelay(animLength));
+    }
+
+    private void HandleSprintAttack()
+    {
+        // Sprint attack: lunge cepat ke depan sambil animasi serangan
+        Debug.Log("Performing Sprint Attack");
+        animController?.SetTrigger("SprintAttack");
+        float animLength = animController != null ? animController.GetAnimationLength("playerBird_sprintAttack") : 0.4f;
+        StartCoroutine(SprintLunge(animLength));
+    }
+
+    private IEnumerator SprintLunge(float duration)
+    {
+        float sign = playerController != null && !playerController.isFacingRight ? -1f : 1f;
+        float originalGravity = rb.gravityScale;
+        rb.gravityScale = 0;
+        float elapsedTime = 0f;
+        while (elapsedTime < duration)
+        {
+            // Jaga momentum sprint selama animasi sprint attack
+            rb.linearVelocity = new Vector2(sign * 10f, 0);
+            elapsedTime += Time.deltaTime;
+            yield return null;
+        }
+        rb.gravityScale = originalGravity;
+        animController?.SetBool("Idle", true);
     }
 
     private IEnumerator ResetIdleAfterDelay(float delay)

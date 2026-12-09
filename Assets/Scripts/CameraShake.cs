@@ -1,3 +1,10 @@
+// ============================================================
+// CameraShake — Berisi kelas CameraController (nama file ≠ nama kelas).
+// CameraController: singleton yang menggeser offset kamera saat player melihat
+// atas/bawah (gaya Hollow Knight) dan menyediakan Shake() via Perlin noise.
+// Dipakai/dihubungkan ke: CinemachineCamera, CinemachineGroupFraming,
+// CinemachineBasicMultiChannelPerlin, GameInputs.
+// ============================================================
 using UnityEngine;
 using Unity.Cinemachine;
 using System.Collections;
@@ -65,9 +72,9 @@ public class CameraController : MonoBehaviour
 
         Vector2 moveValue = controls.Player.Movement.ReadValue<Vector2>();
 
-        // HOLLOW KNIGHT LOGIC: 
-        // 1. If we are moving horizontally (X != 0), cancel looking immediately.
-        // 2. If we are NOT holding Up/Down (Y is near 0), reset.
+        // LOGIKA HOLLOW KNIGHT:
+        // 1. Jika kita bergerak horizontal (X != 0), batalkan melihat secara langsung.
+        // 2. Jika kita TIDAK menahan Atas/Bawah (Y mendekati 0), reset.
         if (Mathf.Abs(moveValue.x) > 0.1f || Mathf.Abs(moveValue.y) < 0.7f) 
         {
             holdTimer = 0;
@@ -75,7 +82,7 @@ public class CameraController : MonoBehaviour
         }
         else 
         {
-            // Player is standing still horizontally and holding Up or Down
+            // Player diam secara horizontal dan menahan Atas atau Bawah
             holdTimer += Time.deltaTime;
             if (holdTimer >= waitTime)
             {
@@ -83,7 +90,7 @@ public class CameraController : MonoBehaviour
             }
         }
 
-        // Apply smooth transition
+        // Terapkan transisi halus
         Vector3 currentOffset = groupFraming.CenterOffset;
         float newY = Mathf.Lerp(currentOffset.y, targetY, Time.deltaTime * shiftSpeed);
         groupFraming.CenterOffset = new Vector3(defaultOffset.x, newY, 0);

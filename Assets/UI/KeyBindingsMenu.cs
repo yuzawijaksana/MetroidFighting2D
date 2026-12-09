@@ -1,8 +1,13 @@
+﻿// ============================================================
+// KeyBindingsMenu — Kontrol UI menu key binding: buka/tutup panel dan reset semua binding.
+// Dipakai/dihubungkan ke: InputRebindingManager.Instance (ResetAllBindings),
+//               KeyboardBindingUI (reset semua di children), panel rebinding.
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Simple UI controller for the key bindings menu
+/// Kontroler UI sederhana untuk menu key binding
 /// </summary>
 public class KeyBindingsMenu : MonoBehaviour
 {
@@ -25,7 +30,7 @@ public class KeyBindingsMenu : MonoBehaviour
         {
             rebindManager.ResetAllBindings();
             
-            // Update all KeyboardBindingUI components in children
+            // Perbarui semua komponen KeyboardBindingUI di children
             var rebindUIs = GetComponentsInChildren<KeyboardBindingUI>();
             foreach (var ui in rebindUIs)
             {

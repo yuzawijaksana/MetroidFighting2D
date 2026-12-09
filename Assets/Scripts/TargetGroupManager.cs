@@ -1,3 +1,9 @@
+// ============================================================
+// TargetGroupManager — Mengisi CinemachineTargetGroup dengan semua player (tag "Player")
+// dan musuh aktif, serta set CinemachineBrain ke unscaled time.
+// Dipakai/dihubungkan ke: GameStarter memanggil UpdateTargets(); berlangganan event
+// EnemyManager.OnEnemyRegistered/OnEnemyUnregistered.
+// ============================================================
 using UnityEngine;
 using Unity.Cinemachine;
 using System.Collections.Generic;
@@ -22,16 +28,16 @@ public class TargetGroupManager : MonoBehaviour
             }
         }
 
-        // Set CinemachineBrain to use unscaled time
+        // Set CinemachineBrain agar memakai unscaled time
         var brain = Camera.main != null ? Camera.main.GetComponent<CinemachineBrain>() : null;
         if (brain != null)
         {
-            // Use the public API properties, not internal fields
+            // Gunakan properti API publik, bukan field internal
             brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;
             brain.IgnoreTimeScale = true;
         }
 
-        // Subscribe to EnemyManager events to track enemies dynamically
+        // Berlangganan event EnemyManager untuk melacak musuh secara dinamis
         if (EnemyManager.Instance != null)
         {
             EnemyManager.Instance.OnEnemyRegistered += AddEnemyTarget;
@@ -43,7 +49,7 @@ public class TargetGroupManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        // Unsubscribe to prevent memory leaks
+        // Berhenti berlangganan untuk mencegah memory leak
         if (EnemyManager.Instance != null)
         {
             EnemyManager.Instance.OnEnemyRegistered -= AddEnemyTarget;
@@ -55,13 +61,13 @@ public class TargetGroupManager : MonoBehaviour
     {
         targetGroup.Targets.Clear();
         
-        // Add Players
+        // Tambahkan Player
         foreach (Transform target in FindTargets(playerTag))
         {
-            targetGroup.AddMember(target, 1f, 2f); // Add with default weight and radius
+            targetGroup.AddMember(target, 1f, 2f); // Tambahkan dengan weight dan radius default
         }
 
-        // Add currently active enemies
+        // Tambahkan musuh aktif saat ini
         if (EnemyManager.Instance != null)
         {
             foreach (var enemy in EnemyManager.Instance.ActiveEnemies)

@@ -1,3 +1,8 @@
+// ============================================================
+// InputDeviceDetector — Singleton (DontDestroyOnLoad). Deteksi perangkat input aktif
+// (Keyboard/Mouse vs Gamepad) tiap frame dan memberi event OnDeviceChanged.
+// Dipakai/dihubungkan ke: UI prompt input (keyboard vs gamepad) yang berlangganan OnDeviceChanged.
+// ============================================================
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Events;
@@ -20,7 +25,7 @@ public class InputDeviceDetector : MonoBehaviour
     
     private void Awake()
     {
-        // Singleton pattern
+        // Pola singleton
         if (Instance == null)
         {
             Instance = this;
@@ -42,7 +47,7 @@ public class InputDeviceDetector : MonoBehaviour
     {
         InputDeviceType newDevice = CurrentDevice;
         
-        // Check for keyboard/mouse input
+        // Cek input keyboard/mouse
         if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)
         {
             newDevice = InputDeviceType.KeyboardMouse;
@@ -53,10 +58,10 @@ public class InputDeviceDetector : MonoBehaviour
         {
             newDevice = InputDeviceType.KeyboardMouse;
         }
-        // Check for gamepad input
+        // Cek input gamepad
         else if (Gamepad.current != null)
         {
-            // Check any gamepad button
+            // Cek semua tombol gamepad
             if (Gamepad.current.aButton.wasPressedThisFrame ||
                 Gamepad.current.bButton.wasPressedThisFrame ||
                 Gamepad.current.xButton.wasPressedThisFrame ||
@@ -74,7 +79,7 @@ public class InputDeviceDetector : MonoBehaviour
             {
                 newDevice = InputDeviceType.Gamepad;
             }
-            // Check stick movement
+            // Cek gerakan stick
             else if (Gamepad.current.leftStick.magnitude > 0.2f || 
                      Gamepad.current.rightStick.magnitude > 0.2f)
             {
@@ -82,7 +87,7 @@ public class InputDeviceDetector : MonoBehaviour
             }
         }
         
-        // Device changed
+        // Perangkat berubah
         if (newDevice != CurrentDevice)
         {
             CurrentDevice = newDevice;

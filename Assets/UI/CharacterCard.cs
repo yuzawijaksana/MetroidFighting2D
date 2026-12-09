@@ -1,3 +1,9 @@
+﻿// ============================================================
+// CharacterCard — ScriptableObject data karakter: nama, sprite, dan prefab karakter.
+// Dipakai/dihubungkan ke: CardDisplay, CharacterSelection, GameStarter,
+//               CharacterIngameGridUI/CellUI, VictoryScreenUI.
+// Catatan: dibuat via menu Create > ScriptableObjects > CharacterCard (Bear, Bird, dll).
+// ============================================================
 using UnityEngine;
 
 [System.Serializable]

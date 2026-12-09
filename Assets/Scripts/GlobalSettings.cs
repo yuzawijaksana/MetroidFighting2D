@@ -1,3 +1,8 @@
+// ============================================================
+// GlobalSettings — Singleton (DontDestroyOnLoad). Pengaturan global: timeScale,
+// slow motion, hit pause (TriggerHitPause), dan frame-by-frame debug (tombol backquote/period).
+// Dipakai/dihubungkan ke: Sistem combat (TriggerHitPause saat hit), Time.fixedDeltaTime.
+// ============================================================
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
@@ -19,7 +24,7 @@ public class GlobalSettings : MonoBehaviour
     private bool isHitPaused = false;
 
     [Header("Pixel Game Speed")]
-    [SerializeField] private float pixelGameTimeScale = 1f; // 1 = normal, <1 = slower, >1 = faster
+    [SerializeField] private float pixelGameTimeScale = 1f; // 1 = normal, <1 = lebih lambat, >1 = lebih cepat
 
     private bool isFrameByFramePaused = false;
     private bool advanceOneFrame = false;
@@ -41,7 +46,7 @@ public class GlobalSettings : MonoBehaviour
 
     private void Update()
     {
-        // Toggle frame-by-frame pause with backquote `
+        // Toggle jeda frame-by-frame dengan backquote `
         if (Keyboard.current.backquoteKey.wasPressedThisFrame)
         {
             isFrameByFramePaused = !isFrameByFramePaused;
@@ -55,7 +60,7 @@ public class GlobalSettings : MonoBehaviour
             }
         }
 
-        // Advance one frame with period key (>)
+        // Majukan satu frame dengan tombol period (>)
         if (isFrameByFramePaused && Keyboard.current.periodKey.wasPressedThisFrame)
         {
             advanceOneFrame = true;
@@ -69,7 +74,7 @@ public class GlobalSettings : MonoBehaviour
 
     private void LateUpdate()
     {
-        // If advancing one frame, set timeScale to 1 for one frame, then back to 0
+        // Jika sedang majukan satu frame, set timeScale ke 1 selama satu frame, lalu kembali ke 0
         if (isFrameByFramePaused && advanceOneFrame)
         {
             StartCoroutine(AdvanceOneFrame());
@@ -80,7 +85,7 @@ public class GlobalSettings : MonoBehaviour
     private IEnumerator AdvanceOneFrame()
     {
         Time.timeScale = 1f;
-        yield return null; // Wait one frame
+        yield return null; // Tunggu satu frame
         Time.timeScale = 0f;
     }
 
@@ -105,42 +110,42 @@ public class GlobalSettings : MonoBehaviour
         return isSlowMotionActive;
     }
 
-    // New method to trigger hit pause
+    // Metode baru untuk memicu hit pause
     public void TriggerHitPause(float duration = -1f)
     {
-        if (isFrameByFramePaused && !advanceOneFrame) // Don't do hit pause if already fully paused by frame-by-frame, unless advancing
+        if (isFrameByFramePaused && !advanceOneFrame) // Jangan lakukan hit pause jika sudah dijeda penuh oleh frame-by-frame, kecuali sedang majukan frame
         {
             return;
         }
 
-        if (!isHitPaused) // Only start if not already in a hit pause
+        if (!isHitPaused) // Hanya mulai jika belum sedang dalam hit pause
         {
             StartCoroutine(HitPauseCoroutine(duration >= 0 ? duration : defaultHitPauseDuration));
         }
     }
 
-    // New coroutine to handle the hit pause effect
+    // Coroutine baru untuk menangani efek hit pause
     private IEnumerator HitPauseCoroutine(float duration)
     {
         isHitPaused = true;
         float originalTimeScale = Time.timeScale;
         
-        // If frame-by-frame is active, originalTimeScale would be 0.
-        // We want hitpause to effectively "pause" the game at its current speed, then restore.
-        // So, if originalTimeScale is 0 due to frame-by-frame, we still set it to 0 for hitpause.
+        // Jika frame-by-frame aktif, originalTimeScale akan bernilai 0.
+        // Kita ingin hitpause secara efektif "menjeda" game pada kecepatan saat ini, lalu memulihkannya.
+        // Jadi, jika originalTimeScale bernilai 0 karena frame-by-frame, kita tetap set ke 0 untuk hitpause.
         Time.timeScale = 0f;
 
-        yield return new WaitForSecondsRealtime(duration); // Wait using unscaled time
+        yield return new WaitForSecondsRealtime(duration); // Tunggu memakai unscaled time
 
-        // Restore to the time scale that was active before this hitpause,
-        // unless frame-by-frame pause wants it to stay 0.
+        // Pulihkan ke time scale yang aktif sebelum hitpause ini,
+        // kecuali jeda frame-by-frame ingin tetap 0.
         if (isFrameByFramePaused && !advanceOneFrame)
         {
-            Time.timeScale = 0f; // Frame-by-frame pause overrides and keeps it at 0
+            Time.timeScale = 0f; // Jeda frame-by-frame menimpa dan tetap menjaganya di 0
         }
         else
         {
-            Time.timeScale = originalTimeScale; // Restore to whatever it was
+            Time.timeScale = originalTimeScale; // Pulihkan ke nilai semula
         }
         
         isHitPaused = false;

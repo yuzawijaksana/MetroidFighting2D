@@ -1,10 +1,16 @@
+// ============================================================
+// PlayerTriggerTest — Script diagnostik/debug: log setup player (collider,
+// rigidbody, layer, tag) dan semua event trigger yang terjadi.
+// Dipakai/dihubungkan ke: Tidak ada dependensi; dipasang pada GameObject player untuk debug.
+// Catatan: Hanya untuk keperluan debugging.
+// ============================================================
 using UnityEngine;
 
 public class PlayerTriggerTest : MonoBehaviour
 {
     private void Start()
     {
-        // DETAILED DIAGNOSTIC OF PLAYER SETUP
+        // DIAGNOSTIK DETAIL SETUP PLAYER
         Debug.Log($"=== PLAYER SELF-CHECK: '{gameObject.name}' ===");
         Debug.Log($"Player Position: {transform.position}");
         Debug.Log($"Player Tag: '{tag}'");
@@ -55,7 +61,7 @@ public class PlayerTriggerTest : MonoBehaviour
     
     // private void OnTriggerStay2D(Collider2D other)
     // {
-    //     if (Time.time % 1f < 0.1f) // Log once per second to avoid spam
+    //     if (Time.time % 1f < 0.1f) // Log sekali per detik untuk menghindari spam
     //     {
     //         Debug.Log($"🎮 PLAYER STAYING: Player staying in trigger with {other.name}");
     //     }
@@ -68,7 +74,7 @@ public class PlayerTriggerTest : MonoBehaviour
     
     // private void Update()
     // {
-    //     // Log player position every few seconds to track movement
+    //     // Log posisi player setiap beberapa detik untuk melacak pergerakan
     //     if (Time.time % 3f < 0.1f)
     //     {
     //         Debug.Log($"📍 PLAYER POSITION: {transform.position}");

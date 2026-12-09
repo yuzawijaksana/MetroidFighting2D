@@ -1,3 +1,9 @@
+// ============================================================
+// CameraManager — Singleton. Mengelola batas kamera per ruangan (CameraBoundData)
+// dan transisi portal: teleport player, aktif/nonaktif map per ruangan, fade, area name.
+// Dipakai/dihubungkan ke: FadeTransition.Instance (fade), CinemachineConfiner2D,
+// CinemachineCore.OnTargetObjectWarped, Rigidbody2D & Transform player (tag "Player").
+// ============================================================
 using UnityEngine;
 using Unity.Cinemachine;
 using System.Collections.Generic;
@@ -11,7 +17,7 @@ public class CameraBoundData
 {
     public string boundName = "New Room";
     public Collider2D boundingCollider;
-    [Tooltip("The Grid or Parent Object containing this room's tiles/props.")]
+    [Tooltip("Grid atau Parent Object yang berisi tile/props ruangan ini.")]
     public GameObject mapObject; 
     
     [HideInInspector] public Vector2 zoneMin;
@@ -195,7 +201,7 @@ public class CameraManager : MonoBehaviour
         {
             if (conn.portalA?.trigger != null && conn.portalA.trigger.OverlapPoint(pos))
             {
-                // Capture current position as the "First Touch"
+                // Simpan posisi saat ini sebagai "First Touch"
                 StartCoroutine(ExecutePortalTransition(conn, conn.portalA, conn.portalB, pos));
                 break;
             }
@@ -230,7 +236,7 @@ public class CameraManager : MonoBehaviour
         if (exit.room.mapObject != null)
             exit.room.mapObject.SetActive(true); 
 
-        // Teleport logic using the 'firstTouchPos' captured earlier
+        // Logika teleport menggunakan 'firstTouchPos' yang disimpan sebelumnya
         Vector3 oldPos = PlayerTransform.position;
         Vector3 targetPos = CalculateTeleportPosition(connection, entry, exit, firstTouchPos);
         
@@ -266,7 +272,7 @@ public class CameraManager : MonoBehaviour
             Bounds s = entry.trigger.bounds;
             Bounds d = exit.trigger.bounds;
 
-            // Use 'entryPos' (the first touch position) instead of current PlayerTransform.position
+            // Gunakan 'entryPos' (posisi sentuhan pertama) alih-alih PlayerTransform.position saat ini
             float tx = Mathf.Clamp01((entryPos.x - s.min.x) / s.size.x);
             float ty = Mathf.Clamp01((entryPos.y - s.min.y) / s.size.y);
 

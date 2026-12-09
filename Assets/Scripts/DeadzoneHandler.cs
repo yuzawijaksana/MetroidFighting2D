@@ -1,3 +1,9 @@
+// ============================================================
+// DeadzoneHandler — Zona di luar arena: reset nyawa (Damageable), teleport halus
+// player ke posisi spawn, atau panggil kematian jika hearts habis.
+// Dipakai/dihubungkan ke: PlayerController (HandleRespawning, SetControllable, Grounded),
+// Damageable.ResetHealth, GameStarter.OnPlayerDeath.
+// ============================================================
 using UnityEngine;
 using System.Collections;
 
@@ -6,7 +12,7 @@ public class DeadzoneHandler : MonoBehaviour
 {
     [SerializeField] private Vector3 teleportPosition = Vector3.zero;
 
-    // Handles collision with the deadzone and teleports the player
+    // Menangani tabrakan dengan deadzone dan men-teleport player
     private void OnTriggerEnter2D(Collider2D collision)
     {
         Debug.Log($"Collision detected with: {collision.gameObject.name}");
@@ -16,14 +22,14 @@ public class DeadzoneHandler : MonoBehaviour
         {
             damageable.ResetHealth();
 
-            // If player is out of hearts, handle victory and set inactive
+            // Jika hearts player habis, tangani kemenangan dan set tidak aktif
             if (damageable.maxHearts <= 0)
             {
                 GameObject playerObj = collision.GetComponentInParent<PlayerController>()?.gameObject;
                 if (playerObj != null)
                 {
                     StartCoroutine(DeathDelay(playerObj, 0.75f));
-                    return; // Don't teleport a dead player
+                    return; // Jangan teleport player yang sudah mati
                 }
             }
 
@@ -41,18 +47,18 @@ public class DeadzoneHandler : MonoBehaviour
         GameStarter.Instance?.OnPlayerDeath(playerObj);
     }
 
-    // Smoothly teleports the player to the specified position
+    // Men-teleport player secara halus ke posisi yang ditentukan
     private IEnumerator SmoothTeleport(Collider2D collision)
     {
-        // Cache the transform and Rigidbody2D at the start
+        // Simpan (cache) transform dan Rigidbody2D di awal
         var cachedTransform = collision != null ? collision.transform : null;
         var rb = collision != null ? collision.GetComponent<Rigidbody2D>() : null;
         var playerController = collision != null ? collision.GetComponentInParent<PlayerController>() : null;
 
         if (playerController != null) 
         {
-            playerController.HandleRespawning(true); // Start respawning
-            playerController.SetControllable(false); // Disable control during teleport
+            playerController.HandleRespawning(true); // Mulai respawning
+            playerController.SetControllable(false); // Nonaktifkan kontrol selama teleport
         }
         Vector3 startPosition = cachedTransform != null ? cachedTransform.position : Vector3.zero;
         float elapsedTime = 0f;
@@ -61,7 +67,7 @@ public class DeadzoneHandler : MonoBehaviour
         while (elapsedTime < duration)
         {
             if (cachedTransform == null)
-                yield break; // Exit if the object was destroyed
+                yield break; // Keluar jika objek telah dihancurkan
 
             cachedTransform.position = Vector3.Lerp(startPosition, teleportPosition, elapsedTime / duration);
             elapsedTime += Time.deltaTime;
@@ -71,22 +77,22 @@ public class DeadzoneHandler : MonoBehaviour
         if (cachedTransform != null)
             cachedTransform.position = teleportPosition;
 
-        // Reset vertical velocity to simulate slow falling
+        // Reset velocity vertikal untuk mensimulasikan jatuh perlahan
         if (rb != null)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, -2f); // Slow falling velocity
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, -2f); // Velocity jatuh perlahan
         }
 
-        // Wait until the player touches the ground
+        // Tunggu sampai player menyentuh tanah
         if (playerController != null)
         {
             while (!playerController.Grounded())
             {
-                yield return null; // Wait for the next frame
+                yield return null; // Tunggu frame berikutnya
             }
 
-            playerController.HandleRespawning(false); // End respawning
-            playerController.SetControllable(true); // Re-enable control
+            playerController.HandleRespawning(false); // Akhiri respawning
+            playerController.SetControllable(true); // Aktifkan kembali kontrol
         }
     }
 }

@@ -1,3 +1,9 @@
+﻿// ============================================================
+// VictoryScreenUI — Layar kemenangan: menampilkan nama dan artwork pemenang, lalu
+//               rematch (Enter) atau kembali ke CharacterSelection (Space).
+// Dipakai/dihubungkan ke: GameStarter.Instance (hapus pemain/UI, Rematch, data terpilih),
+//               CharacterSelection panel, CharacterCard (sprite pemenang).
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -5,43 +11,43 @@ using UnityEngine.InputSystem;
 public class VictoryScreenUI : MonoBehaviour
 {
     [SerializeField] private Text victoryLabel;
-    [SerializeField] private Image artworkImage; // Assign this in the inspector
-    [SerializeField] private GameObject characterSelection; // Reference the GameObject directly
+    [SerializeField] private Image artworkImage; // Assign ini di inspector
+    [SerializeField] private GameObject characterSelection; // Referensikan GameObject-nya secara langsung
 
     private void Update()
     {
         if (!gameObject.activeSelf || Keyboard.current == null) return;
 
-        // Rematch with Enter
+        // Rematch dengan Enter
         if (Keyboard.current.enterKey.wasPressedThisFrame)
         {
             OnRematch();
         }
-        // Character selection with Space
+        // Pilih karakter dengan Space
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             OnCharacterSelect();
         }
     }
 
-    // Show the winner's name and artwork
+    // Tampilkan nama dan artwork pemenang
     public void Show(string winnerName, CharacterCard winnerCard = null)
     {
         victoryLabel.text = winnerName + " wins!";
         if (artworkImage != null && winnerCard != null && winnerCard.characterSprite != null)
             artworkImage.sprite = winnerCard.characterSprite;
 
-        // Remove characters and in-game UI
+        // Hapus karakter dan UI dalam game
         if (GameStarter.Instance != null)
         {
-            // Destroy all players
+            // Hancurkan semua pemain
             foreach (Transform child in GameStarter.Instance.playersParent.transform)
             {
                 if (child != null)
                     Destroy(child.gameObject);
             }
 
-            // Clear in-game UI
+            // Bersihkan UI dalam game
             if (GameStarter.Instance.ingameGridUI != null)
             {
                 foreach (Transform child in GameStarter.Instance.ingameGridUI.transform)
@@ -58,7 +64,7 @@ public class VictoryScreenUI : MonoBehaviour
 
     private void OnRematch()
     {
-        // Add back in-game UI
+        // Tambahkan kembali UI dalam game
         if (GameStarter.Instance != null)
         {
             if (GameStarter.Instance.ingameGridUI != null)
@@ -73,13 +79,13 @@ public class VictoryScreenUI : MonoBehaviour
 
     private void OnCharacterSelect()
     {
-        // Activate CharacterSelection if assigned
+        // Aktifkan CharacterSelection jika di-assign
         if (characterSelection != null)
         {
             characterSelection.SetActive(true);
         }
 
-        // Clear references in GameStarter
+        // Bersihkan referensi di GameStarter
         if (GameStarter.Instance != null)
         {
             GameStarter.Instance.selectedPlayer1Card = null;

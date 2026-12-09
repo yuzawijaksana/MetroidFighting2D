@@ -1,3 +1,10 @@
+﻿// ============================================================
+// GenericMenuSelection — Navigasi menu generik (keyboard/gamepad/mouse) dengan indikator
+//               pilihan di kiri-kanan, suara navigasi, dan aksi UnityEvent per tombol.
+// Dipakai/dihubungkan ke: menu MainMenu/PlayMode/StoryMode/Options/Keybind (enum MenuType),
+//               InputRebindingManager.Instance (mengambil GameInputs hasil rebinding),
+//               tombol-tombol menu (UnityEvents, DynamicButtonBackground).
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -20,45 +27,45 @@ public class GenericMenuSelection : MonoBehaviour
     public MenuType menuType;
 
     [Header("Menu Buttons (Order matters)")]
-    [Tooltip("Assign menu buttons in order. The LAST button should be the 'Back' button for ESC to work.")]
+    [Tooltip("Assign tombol-tombol menu secara berurutan. Tombol TERAKHIR harus tombol 'Back' agar ESC berfungsi.")]
     public GameObject[] menuButtons;
 
     [Header("Button Actions (Order must match buttons)")]
-    [Tooltip("Assign UnityEvents for each button. The LAST action should be for the 'Back' button.")]
+    [Tooltip("Assign UnityEvent untuk tiap tombol. Aksi TERAKHIR harus untuk tombol 'Back'.")]
     public UnityEvent[] buttonActions;
-    [Tooltip("Optional: Actions triggered when pressing LEFT on a menu item (for settings like resolution)")]
+    [Tooltip("Opsional: Aksi yang terpicu saat menekan KIRI pada item menu (untuk pengaturan seperti resolusi)")]
     public UnityEvent[] leftActions;
-    [Tooltip("Optional: Actions triggered when pressing RIGHT on a menu item (for settings like resolution)")]
+    [Tooltip("Opsional: Aksi yang terpicu saat menekan KANAN pada item menu (untuk pengaturan seperti resolusi)")]
     public UnityEvent[] rightActions;
 
     [Header("Selection Indicator")]
-    [Tooltip("Indicator that will appear on both sides of the selected menu item")]
+    [Tooltip("Indikator yang muncul di kedua sisi item menu yang dipilih")]
     public GameObject selectionIndicator;
-    [Tooltip("Offset from the text edge (X = horizontal spacing, Y = vertical adjustment)")]
+    [Tooltip("Offset dari tepi teks (X = jarak horizontal, Y = penyesuaian vertikal)")]
     public Vector2 indicatorOffset = new Vector2(5f, 0f);
-    [Tooltip("Speed of indicator movement animation (higher = faster)")]
+    [Tooltip("Kecepatan animasi pergerakan indikator (semakin tinggi = semakin cepat)")]
     public float animationSpeed = 15f;
-    [Tooltip("Allow menu selection to wrap around (bottom to top and vice versa)")]
+    [Tooltip("Izinkan pilihan menu memutar kembali (dari bawah ke atas dan sebaliknya)")]
     public bool wrapAround = true;
 
     [Header("Input Settings")]
-    [Tooltip("Keyboard key for confirm action")]
+    [Tooltip("Tombol keyboard untuk aksi konfirmasi")]
     public Key confirmKey = Key.Enter;
-    [Tooltip("Gamepad button for confirm action")]
-    public string confirmButton = "buttonSouth"; // X button
-    [Tooltip("Keyboard key for back action")]
+    [Tooltip("Tombol gamepad untuk aksi konfirmasi")]
+    public string confirmButton = "buttonSouth"; // Tombol X
+    [Tooltip("Tombol keyboard untuk aksi kembali")]
     public Key backKey = Key.Escape;
-    [Tooltip("Gamepad button for back action")]
-    public string backButton = "buttonEast"; // Circle button
+    [Tooltip("Tombol gamepad untuk aksi kembali")]
+    public string backButton = "buttonEast"; // Tombol Circle
 
     [Header("Sound Settings")]
-    [Tooltip("Sound effect when confirming selection (optional)")]
+    [Tooltip("Efek suara saat mengonfirmasi pilihan (opsional)")]
     public AudioClip confirmSound;
-    [Tooltip("Sound effect when going back (optional)")]
+    [Tooltip("Efek suara saat kembali (opsional)")]
     public AudioClip backSound;
-    [Tooltip("Sound effect when moving selection (optional)")]
+    [Tooltip("Efek suara saat memindahkan pilihan (opsional)")]
     public AudioClip navigationSound;
-    [Tooltip("Volume for menu sounds")]
+    [Tooltip("Volume untuk suara menu")]
     [Range(0f, 1f)]
     public float soundVolume = 1f;
 
@@ -75,9 +82,9 @@ public class GenericMenuSelection : MonoBehaviour
 
     void Start()
     {
-        selectedIndex = 0; // Always start from 0
+        selectedIndex = 0; // Selalu mulai dari 0
         
-        // Get or add AudioSource for menu sounds
+        // Ambil atau tambahkan AudioSource untuk suara menu
         audioSource = GetComponent<AudioSource>();
         if (audioSource == null)
         {
@@ -85,7 +92,7 @@ public class GenericMenuSelection : MonoBehaviour
             audioSource.playOnAwake = false;
         }
         
-        // Get input system from InputRebindingManager to use rebindings
+        // Ambil sistem input dari InputRebindingManager untuk memakai rebinding
         var rebindManager = InputRebindingManager.Instance;
         if (rebindManager != null)
         {
@@ -98,18 +105,18 @@ public class GenericMenuSelection : MonoBehaviour
         }
         gameInputs.Enable();
         
-        // Create left and right indicators
+        // Buat indikator kiri dan kanan
         if (selectionIndicator != null)
         {
-            // Use the original as the right indicator
+            // Gunakan yang asli sebagai indikator kanan
             rightIndicator = selectionIndicator;
             rightIndicator.SetActive(true);
             
-            // Find or create left indicator
+            // Cari atau buat indikator kiri
             string leftIndicatorName = selectionIndicator.name + "_Left";
             Transform parent = selectionIndicator.transform.parent;
             
-            // Search for existing left indicator
+            // Cari indikator kiri yang sudah ada
             foreach (Transform child in parent)
             {
                 if (child.gameObject.name == leftIndicatorName)
@@ -119,13 +126,13 @@ public class GenericMenuSelection : MonoBehaviour
                 }
             }
             
-            // Create only if not found
+            // Buat hanya jika tidak ditemukan
             if (leftIndicator == null)
             {
                 leftIndicator = Instantiate(selectionIndicator, parent);
                 leftIndicator.name = leftIndicatorName;
                 
-                // Flip the left indicator horizontally
+                // Balik indikator kiri secara horizontal
                 RectTransform leftRect = leftIndicator.GetComponent<RectTransform>();
                 if (leftRect != null)
                 {
@@ -137,16 +144,16 @@ public class GenericMenuSelection : MonoBehaviour
         lastMousePosition = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector3.zero;
         mouseMoved = false;
         
-        // Wait for end of frame to ensure all layout groups have calculated positions
+        // Tunggu akhir frame agar semua layout group selesai menghitung posisi
         StartCoroutine(InitializeIndicators());
     }
 
     private System.Collections.IEnumerator InitializeIndicators()
     {
-        // Wait a frame for layout groups to initialize
+        // Tunggu satu frame agar layout group terinisialisasi
         yield return null;
         
-        // Force rebuild the layout if there's a layout group
+        // Paksa rebuild layout jika ada layout group
         if (menuButtons.Length > 0 && menuButtons[0] != null)
         {
             Transform parent = menuButtons[0].transform.parent;
@@ -164,14 +171,14 @@ public class GenericMenuSelection : MonoBehaviour
     }
 
     /// <summary>
-    /// Force all layout groups to rebuild immediately. Call this after SetActive changes.
-    /// Can be called from UnityEvents in button actions.
+    /// Paksa semua layout group rebuild segera. Panggil setelah perubahan SetActive.
+    /// Bisa dipanggil dari UnityEvent pada aksi tombol.
     /// </summary>
     public void ForceLayoutUpdate()
     {
         Canvas.ForceUpdateCanvases();
         
-        // Force rebuild all layout groups in this menu
+        // Paksa rebuild semua layout group di menu ini
         if (menuButtons.Length > 0 && menuButtons[0] != null)
         {
             Transform parent = menuButtons[0].transform.parent;
@@ -181,22 +188,22 @@ public class GenericMenuSelection : MonoBehaviour
             }
         }
         
-        // Update indicator positions after layout changes
+        // Perbarui posisi indikator setelah layout berubah
         HighlightSelection();
     }
 
     void OnEnable()
     {
-        // Reset selection to top when menu is shown
+        // Reset pilihan ke atas saat menu ditampilkan
         selectedIndex = 0;
         
-        // Ensure indicators are shown when menu becomes active
+        // Pastikan indikator ditampilkan saat menu menjadi aktif
         StartCoroutine(ShowIndicatorsDelayed());
     }
     
     private IEnumerator ShowIndicatorsDelayed()
     {
-        // Wait one frame to ensure layout is ready
+        // Tunggu satu frame untuk memastikan layout siap
         yield return null;
         
         if (leftIndicator != null)
@@ -213,7 +220,7 @@ public class GenericMenuSelection : MonoBehaviour
 
     void OnDestroy()
     {
-        // Clean up the duplicated left indicator
+        // Bersihkan indikator kiri yang diduplikasi
         if (leftIndicator != null)
         {
             Destroy(leftIndicator);
@@ -228,7 +235,7 @@ public class GenericMenuSelection : MonoBehaviour
 
     void OnDisable()
     {
-        // Hide indicators when menu is disabled
+        // Sembunyikan indikator saat menu dinonaktifkan
         if (leftIndicator != null)
         {
             leftIndicator.SetActive(false);
@@ -241,39 +248,39 @@ public class GenericMenuSelection : MonoBehaviour
 
     void Update()
     {
-        // Update indicator positions every frame to handle resolution changes
+        // Perbarui posisi indikator tiap frame untuk menangani perubahan resolusi
         UpdateIndicatorPositions();
 
-        // Track mouse movement (immediate)
+        // Lacak pergerakan mouse (langsung)
         Vector3 currentMousePosition = Mouse.current != null ? Mouse.current.position.ReadValue() : lastMousePosition;
         mouseMoved = (currentMousePosition - lastMousePosition).sqrMagnitude > 0.01f * 0.01f;
         lastMousePosition = currentMousePosition;
 
         bool mouseClicked = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
 
-        // Get movement input from analog stick and rebound keys
+        // Ambil input gerakan dari stik analog dan tombol hasil rebinding
         Vector2 movement = gameInputs.Player.Movement.ReadValue<Vector2>();
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
         
-        // Detect when movement just started (not held) for snappy menu navigation
+        // Deteksi saat gerakan baru saja dimulai (bukan ditahan) untuk navigasi menu yang responsif
         bool upPressed = (movement.y > 0.5f && previousMovement.y <= 0.5f) || (gamepad != null && gamepad.dpad.up.wasPressedThisFrame);
         bool downPressed = (movement.y < -0.5f && previousMovement.y >= -0.5f) || (gamepad != null && gamepad.dpad.down.wasPressedThisFrame);
         bool leftPressed = (movement.x < -0.5f && previousMovement.x >= -0.5f) || (gamepad != null && gamepad.dpad.left.wasPressedThisFrame);
         bool rightPressed = (movement.x > 0.5f && previousMovement.x <= 0.5f) || (gamepad != null && gamepad.dpad.right.wasPressedThisFrame);
         
-        // Store current movement for next frame
+        // Simpan gerakan saat ini untuk frame berikutnya
         previousMovement = movement;
         
-        // Confirm button - configurable in inspector (default: X button or Enter)
+        // Tombol konfirmasi - dapat diatur di inspector (default: tombol X atau Enter)
         bool confirmPressed = (keyboard != null && keyboard[confirmKey].wasPressedThisFrame) ||
                              (gamepad != null && GetGamepadButton(gamepad, confirmButton));
         
-        // Back button - configurable in inspector (default: Circle button or Escape)
+        // Tombol kembali - dapat diatur di inspector (default: tombol Circle atau Escape)
         bool backPressed = (keyboard != null && keyboard[backKey].wasPressedThisFrame) ||
                           (gamepad != null && GetGamepadButton(gamepad, backButton));
 
-        // Mouse hover detection only if mouse moved this frame
+        // Deteksi hover mouse hanya jika mouse bergerak frame ini
         if (mouseMoved)
         {
             for (int i = 0; i < menuButtons.Length; i++)
@@ -305,7 +312,7 @@ public class GenericMenuSelection : MonoBehaviour
             }
         }
 
-        // Up navigation - analog stick or D-pad/arrow keys
+        // Navigasi atas - stik analog atau D-pad/tombol panah
         if ((movement.y > 0.5f && !IsMovementInputHeld()) || upPressed)
         {
             int nextIndex = selectedIndex;
@@ -327,7 +334,7 @@ public class GenericMenuSelection : MonoBehaviour
             }
             SetMovementInputHeld(true);
         }
-        // Down navigation - analog stick or D-pad/arrow keys
+        // Navigasi bawah - stik analog atau D-pad/tombol panah
         else if ((movement.y < -0.5f && !IsMovementInputHeld()) || downPressed)
         {
             int nextIndex = selectedIndex;
@@ -354,7 +361,7 @@ public class GenericMenuSelection : MonoBehaviour
             SetMovementInputHeld(false);
         }
 
-        // Horizontal actions (left/right for changing settings)
+        // Aksi horizontal (kiri/kanan untuk mengubah pengaturan)
         if (leftPressed && leftActions != null && selectedIndex < leftActions.Length && leftActions[selectedIndex] != null)
         {
             PlaySound(navigationSound);
@@ -367,15 +374,15 @@ public class GenericMenuSelection : MonoBehaviour
             rightActions[selectedIndex].Invoke();
         }
 
-        // Confirm selection (Triangle button or Enter)
+        // Konfirmasi pilihan (tombol Triangle atau Enter)
         if (menuButtons[selectedIndex] != null && confirmPressed)
         {
             PlaySound(confirmSound);
             StartCoroutine(DelayedAction(buttonActions[selectedIndex]));
         }
         
-        // Back button (Circle button or Escape) - triggers the last button action
-        // Don't allow back on Main Menu
+        // Tombol kembali (tombol Circle atau Escape) - memicu aksi tombol terakhir
+        // Jangan izinkan kembali di Main Menu
         if (backPressed && menuType != MenuType.MainMenu)
         {
             PlaySound(backSound);
@@ -414,31 +421,31 @@ public class GenericMenuSelection : MonoBehaviour
 
     private void HandleSelectionByIndex(int index)
     {
-        // The actual logic for what happens when you select/click a button
-        // is NOT in this script. Instead, you assign UnityEvents in the Inspector
-        // for each button (in the buttonActions array).
+        // Logika sebenarnya untuk apa yang terjadi saat memilih/mengeklik tombol
+        // TIDAK ada di skrip ini. Sebagai gantinya, assign UnityEvent di Inspector
+        // untuk tiap tombol (pada array buttonActions).
         //
-        // For example, in the MainMenu, you might assign:
+        // Contohnya, di MainMenu, Anda bisa assign:
         //   - Play: SetActive(playGrid, true), SetActive(mainMenuGrid, false)
         //   - Options: SetActive(optionsGrid, true), SetActive(mainMenuGrid, false)
         //   - Exit: Application.Quit()
         //
-        // In PlayMode, you might assign:
+        // Di PlayMode, Anda bisa assign:
         //   - Local: SetActive(characterSelectionPanel, true), SetActive(playGrid, false)
-        //   - Online: Show "Coming Soon" popup, etc.
+        //   - Online: Tampilkan popup "Coming Soon", dsb.
         //   - Back: SetActive(playGrid, true), SetActive(thisMenu, false)
         //
-        // This script just calls the UnityEvent for the selected index:
+        // Skrip ini hanya memanggil UnityEvent untuk indeks terpilih:
         if (buttonActions != null && index < buttonActions.Length && buttonActions[index] != null)
         {
-            // Execute button action immediately
+            // Jalankan aksi tombol segera
             buttonActions[index].Invoke();
         }
     }
 
     private IEnumerator DelayedAction(UnityEvent action)
     {
-        // Wait a small amount to ensure sound plays before menu transition
+        // Tunggu sebentar agar suara sempat diputar sebelum transisi menu
         yield return new WaitForSeconds(0.1f);
         
         if (action != null)
@@ -462,7 +469,7 @@ public class GenericMenuSelection : MonoBehaviour
 
     private void HighlightSelection()
     {
-        // Calculate target positions when selection changes
+        // Hitung posisi tujuan saat pilihan berubah
         if (leftIndicator != null && rightIndicator != null && selectedIndex >= 0 && selectedIndex < menuButtons.Length && menuButtons[selectedIndex] != null)
         {
             leftIndicator.SetActive(true);
@@ -472,28 +479,28 @@ public class GenericMenuSelection : MonoBehaviour
             
             if (buttonText != null)
             {
-                // Force update to get accurate text rendering
+                // Paksa update agar mendapatkan render teks yang akurat
                 buttonText.ForceMeshUpdate();
                 
                 RectTransform textRect = buttonText.GetComponent<RectTransform>();
                 
-                // Get the world corners of the text rect
+                // Ambil sudut dunia (world corners) dari rect teks
                 Vector3[] textCorners = new Vector3[4];
                 textRect.GetWorldCorners(textCorners);
                 
-                // textCorners: 0 = bottom-left, 1 = top-left, 2 = top-right, 3 = bottom-right
-                float leftEdgeX = textCorners[0].x; // Left edge
-                float rightEdgeX = textCorners[2].x; // Right edge
+                // textCorners: 0 = kiri-bawah, 1 = kiri-atas, 2 = kanan-atas, 3 = kanan-bawah
+                float leftEdgeX = textCorners[0].x; // Tepi kiri
+                float rightEdgeX = textCorners[2].x; // Tepi kanan
                 float centerY = (textCorners[0].y + textCorners[1].y) / 2f;
                 
-                // Use resolution-independent offset based on canvas reference resolution
+                // Gunakan offset yang tidak bergantung resolusi, berdasarkan reference resolution canvas
                 Canvas canvas = buttonText.canvas;
                 CanvasScaler canvasScaler = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
                 float scaleFactor = 1f;
                 
                 if (canvasScaler != null && canvasScaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
                 {
-                    // Calculate scale based on reference resolution
+                    // Hitung skala berdasarkan reference resolution
                     float referenceWidth = canvasScaler.referenceResolution.x;
                     float currentWidth = Screen.width;
                     scaleFactor = currentWidth / referenceWidth;
@@ -502,7 +509,7 @@ public class GenericMenuSelection : MonoBehaviour
                 float spacingX = indicatorOffset.x * scaleFactor;
                 float spacingY = indicatorOffset.y * scaleFactor;
                 
-                // Set target positions (will be lerped to in UpdateIndicatorPositions)
+                // Set posisi tujuan (akan di-lerp di UpdateIndicatorPositions)
                 targetRightPosition = new Vector3(
                     rightEdgeX + spacingX,
                     centerY + spacingY,
@@ -525,7 +532,7 @@ public class GenericMenuSelection : MonoBehaviour
 
     private void UpdateIndicatorPositions()
     {
-        // Smoothly animate indicators to target positions every frame
+        // Animasikan indikator secara halus menuju posisi tujuan tiap frame
         if (leftIndicator != null && rightIndicator != null && leftIndicator.activeSelf)
         {
             RectTransform leftRect = leftIndicator.GetComponent<RectTransform>();
@@ -533,7 +540,7 @@ public class GenericMenuSelection : MonoBehaviour
             
             if (leftRect != null && rightRect != null)
             {
-                // Recalculate target positions to handle resolution changes
+                // Hitung ulang posisi tujuan untuk menangani perubahan resolusi
                 if (selectedIndex >= 0 && selectedIndex < menuButtons.Length && menuButtons[selectedIndex] != null)
                 {
                     TextMeshProUGUI buttonText = menuButtons[selectedIndex].GetComponentInChildren<TextMeshProUGUI>();
@@ -549,7 +556,7 @@ public class GenericMenuSelection : MonoBehaviour
                         float rightEdgeX = textCorners[2].x;
                         float centerY = (textCorners[0].y + textCorners[1].y) / 2f;
                         
-                        // Recalculate scale factor
+                        // Hitung ulang faktor skala
                         Canvas canvas = buttonText.canvas;
                         CanvasScaler canvasScaler = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
                         float scaleFactor = 1f;
@@ -578,7 +585,7 @@ public class GenericMenuSelection : MonoBehaviour
                     }
                 }
                 
-                // Lerp to target positions
+                // Lerp menuju posisi tujuan
                 leftRect.position = Vector3.Lerp(leftRect.position, targetLeftPosition, Time.deltaTime * animationSpeed);
                 rightRect.position = Vector3.Lerp(rightRect.position, targetRightPosition, Time.deltaTime * animationSpeed);
             }

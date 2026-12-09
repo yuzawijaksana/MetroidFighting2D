@@ -1,3 +1,10 @@
+// ============================================================
+// PlayerControllerEditor â€” Custom inspector untuk PlayerController: tampilan
+// Control Scheme & isControllable, tombol tutorial, hanya jalan di Editor.
+// Dipakai/dihubungkan ke: PlayerController (target inspector), ControlScheme.
+// Catatan: DUPLIKAT â€” ada file PlayerControllerEditor.cs kedua yang kosong
+// di Controller\Editor\; hanya satu yang boleh dipakai agar tidak bentrok.
+// ============================================================
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;

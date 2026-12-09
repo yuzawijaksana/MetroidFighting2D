@@ -1,3 +1,10 @@
+// ============================================================
+// TargetDummyController â€” Target latihan: animasi spin saat kena hit dan
+// knockback sederhana.
+// Dipakai/dihubungkan ke: AttackHitbox (memicu OnTriggerEnter2D di file ini),
+// Animator, Rigidbody2D (parent). Catatan: nama class di dalam file adalah
+// DummyController, tidak sama dengan nama file.
+// ============================================================
 using UnityEngine;
 using System.Collections;
 
@@ -32,7 +39,7 @@ public class DummyController : MonoBehaviour
         AttackHitbox hitbox = collision.GetComponent<AttackHitbox>();
         if (hitbox != null)
         {
-            HandleHit(hitbox.damage, collision.transform.position); // Removed attackType reference
+            HandleHit(hitbox.damage, collision.transform.position); // Referensi attackType dihapus
         }
     }
 

@@ -1,20 +1,25 @@
+// ============================================================
+// SafeZone — Trigger collider zona aman: menonaktifkan kontrol player
+// (SetControllable) dan/atau membekukan Rigidbody2D selama di dalam zona, dipulihkan saat keluar.
+// Dipakai/dihubungkan ke: PlayerController, Rigidbody2D player (opsional filter tag "Player").
+// ============================================================
 using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]
 public class SafeZone : MonoBehaviour
 {
-    [Tooltip("When true, calls SetControllable(false) on the player's PlayerController when inside the zone.")]
+    [Tooltip("Jika true, memanggil SetControllable(false) pada PlayerController player saat berada di dalam zona.")]
     public bool disableControl = true;
 
-    [Tooltip("When true, freezes the player's Rigidbody2D while inside the zone (restores on exit).")]
+    [Tooltip("Jika true, membekukan Rigidbody2D player selama berada di dalam zona (dipulihkan saat keluar).")]
     public bool freezeMovement = true;
 
-    [Tooltip("Only react to objects with this tag when enabled.")]
+    [Tooltip("Hanya bereaksi terhadap objek dengan tag ini saat diaktifkan.")]
     public bool useTagFilter = false;
     public string playerTag = "Player";
 
-    // Store previous Rigidbody2D states so we can restore them on exit
+    // Simpan state Rigidbody2D sebelumnya agar bisa dipulihkan saat keluar
     private readonly Dictionary<int, RigidbodyConstraints2D> savedConstraints = new Dictionary<int, RigidbodyConstraints2D>();
     private readonly Dictionary<int, bool> savedSimulated = new Dictionary<int, bool>();
 
@@ -23,7 +28,7 @@ public class SafeZone : MonoBehaviour
         var col = GetComponent<Collider2D>();
         if (col != null && !col.isTrigger)
         {
-            // Encourage using trigger; do not force-edit in edit-time, but set to true for convenience
+            // Disarankan memakai trigger; jangan dipaksa-edit saat edit-time, tapi set ke true demi kemudahan
             col.isTrigger = true;
         }
     }

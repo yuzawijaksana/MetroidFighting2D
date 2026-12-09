@@ -1,24 +1,30 @@
+﻿// ============================================================
+// CharacterIngameGridUI — Membuat dan mengelola grid sel UI pemain saat pertarungan,
+//               termasuk update sisa nyawa tiap pemain.
+// Dipakai/dihubungkan ke: CharacterIngameCellUI (prefab cell), Damageable (maxHearts),
+//               GameStarter (ingameGridUI), CharacterSelection (reset grid).
+// ============================================================
 using System.Collections.Generic;
 using UnityEngine;
 
 public class CharacterIngameGridUI : MonoBehaviour
 {
     [Header("References (Assign in Inspector)")]
-    public GameObject cellPrefab; // Prefab with CharacterIngameCellUI attached
+    public GameObject cellPrefab; // Prefab dengan CharacterIngameCellUI terpasang
 
     private List<GameObject> spawnedCells = new List<GameObject>();
 
-    // Call this to update the grid with the selected cards
+    // Panggil ini untuk memperbarui grid dengan kartu yang dipilih
     public void SetCards(List<(CharacterCard card, string label)> selectedCards)
     {
-        // Ensure the cellPrefab is valid
+        // Pastikan cellPrefab valid
         if (cellPrefab == null)
         {
             Debug.LogError("Cell prefab is not assigned in CharacterIngameGridUI.");
             return;
         }
 
-        // Destroy all existing cells
+        // Hancurkan semua cell yang ada
         foreach (var cell in spawnedCells)
         {
             if (cell != null)
@@ -26,7 +32,7 @@ public class CharacterIngameGridUI : MonoBehaviour
         }
         spawnedCells.Clear();
 
-        // Create new cells for the selected cards
+        // Buat cell baru untuk kartu yang dipilih
         for (int i = 0; i < selectedCards.Count; i++)
         {
             var selectedCard = selectedCards[i];
@@ -37,14 +43,14 @@ public class CharacterIngameGridUI : MonoBehaviour
             }
 
             GameObject cell = Instantiate(cellPrefab, transform);
-            cell.name = $"{selectedCard.label}_DamageUI"; // Rename the cell
+            cell.name = $"{selectedCard.label}_DamageUI"; // Ganti nama cell
             spawnedCells.Add(cell);
 
             var cellUI = cell.GetComponent<CharacterIngameCellUI>();
             if (cellUI != null)
             {
                 cellUI.SetCharacterCard(selectedCard.card, selectedCard.label);
-                cellUI.InitHearts(selectedCard.card.characterPrefab.GetComponent<Damageable>()?.maxHearts ?? 3); // Default to 3 hearts
+                cellUI.InitHearts(selectedCard.card.characterPrefab.GetComponent<Damageable>()?.maxHearts ?? 3); // Default 3 hati
             }
             else
             {
@@ -55,7 +61,7 @@ public class CharacterIngameGridUI : MonoBehaviour
 
     public void ClearCells()
     {
-        // Destroy all cells managed by the grid
+        // Hancurkan semua cell yang dikelola grid
         foreach (var cell in spawnedCells)
         {
             if (cell != null)
@@ -66,7 +72,7 @@ public class CharacterIngameGridUI : MonoBehaviour
 
     public void UpdateAllHearts(Dictionary<int, int> playerHearts)
     {
-        // Ensure playerHearts is valid
+        // Pastikan playerHearts valid
         if (playerHearts == null || playerHearts.Count == 0)
         {
             Debug.LogError("Player hearts data is null or empty.");
@@ -84,7 +90,7 @@ public class CharacterIngameGridUI : MonoBehaviour
             var cellUI = spawnedCells[i]?.GetComponent<CharacterIngameCellUI>();
             if (cellUI != null && playerHearts.ContainsKey(i))
             {
-                cellUI.SetHearts(playerHearts[i]); // Update hearts for each player
+                cellUI.SetHearts(playerHearts[i]); // Perbarui hati tiap pemain
             }
             else
             {

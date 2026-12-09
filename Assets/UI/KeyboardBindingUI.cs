@@ -1,3 +1,9 @@
+﻿// ============================================================
+// KeyboardBindingUI — Binding satu aksi input: menampilkan tombol saat ini dan
+//               memproses rebind interaktif (termasuk tukar binding ganda).
+// Dipakai/dihubungkan ke: InputRebindingManager.Instance (GameInputs, simpan/load override),
+//               KeyBindingsMenu, ControllerLayoutManager (nama tombol gamepad).
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -5,19 +11,19 @@ using TMPro;
 using System.Collections;
 
 /// <summary>
-/// Handles individual keyboard binding for a specific action
-/// Shows current key and allows rebinding
+/// Menangani binding keyboard individual untuk aksi tertentu
+/// Menampilkan tombol saat ini dan memungkinkan rebinding
 /// </summary>
 public class KeyboardBindingUI : MonoBehaviour
 {
     [Header("Action to Bind")]
-    [Tooltip("The name of the action in GameInputs (e.g., 'Movement', 'Jump', 'Attack')")]
+    [Tooltip("Nama aksi di GameInputs (mis. 'Movement', 'Jump', 'Attack')")]
     public string actionName;
     
-    [Tooltip("The binding index for this action (usually 0 for keyboard, 1 for gamepad)")]
+    [Tooltip("Indeks binding untuk aksi ini (biasanya 0 untuk keyboard, 1 untuk gamepad)")]
     public int bindingIndex = 0;
     
-    [Tooltip("Is this a gamepad binding? If true, keyboard input will be excluded during rebinding")]
+    [Tooltip("Apakah ini binding gamepad? Jika true, input keyboard akan dikecualikan saat rebinding")]
     public bool isGamepad = false;
 
     [Header("UI References")]
@@ -37,19 +43,19 @@ public class KeyboardBindingUI : MonoBehaviour
             return;
         }
 
-        // Hide the "Press Any Key" UI initially
+        // Sembunyikan UI "Press Any Key" di awal
         if (pressAnyKeyUI != null)
         {
             pressAnyKeyUI.SetActive(false);
         }
         
-        // Update display after a short delay to ensure GameInputs is initialized
+        // Perbarui tampilan setelah jeda singkat agar GameInputs terinisialisasi
         StartCoroutine(DelayedDisplayUpdate());
     }
 
     void OnEnable()
     {
-        // Update display when menu is enabled
+        // Perbarui tampilan saat menu diaktifkan
         if (rebindManager != null && rebindManager.gameInputs != null)
         {
             UpdateKeyDisplay();
@@ -58,14 +64,14 @@ public class KeyboardBindingUI : MonoBehaviour
     
     private IEnumerator DelayedDisplayUpdate()
     {
-        // Wait a frame for InputRebindingManager to fully initialize
+        // Tunggu satu frame agar InputRebindingManager selesai terinisialisasi
         yield return null;
         UpdateKeyDisplay();
     }
 
     /// <summary>
-    /// Call this method from Unity Editor (UnityEvent on button press)
-    /// Starts the rebinding process
+    /// Panggil metode ini dari Unity Editor (UnityEvent saat tombol ditekan)
+    /// Memulai proses rebinding
     /// </summary>
     public void StartRebind()
     {
@@ -79,13 +85,13 @@ public class KeyboardBindingUI : MonoBehaviour
     {
         isWaitingForKey = true;
 
-        // Show "Press Any Key to Bind" UI
+        // Tampilkan UI "Press Any Key to Bind"
         if (pressAnyKeyUI != null)
         {
             pressAnyKeyUI.SetActive(true);
         }
 
-        // Get the action
+        // Ambil aksinya
         currentAction = GetInputAction(actionName);
         if (currentAction == null)
         {
@@ -98,13 +104,13 @@ public class KeyboardBindingUI : MonoBehaviour
             yield break;
         }
 
-        // Disable the action before rebinding
+        // Nonaktifkan aksi sebelum rebinding
         currentAction.Disable();
 
-        // Start interactive rebinding
+        // Mulai rebinding interaktif
         var rebindOperation = currentAction.PerformInteractiveRebinding(bindingIndex);
         
-        // Exclude appropriate controls based on binding type
+        // Kecualikan kontrol yang sesuai berdasarkan tipe binding
         if (isGamepad)
         {
             rebindOperation.WithControlsExcluding("Keyboard").WithControlsExcluding("Mouse");
@@ -117,7 +123,7 @@ public class KeyboardBindingUI : MonoBehaviour
         rebindOperation.OnMatchWaitForAnother(0.1f)
             .OnComplete(operation =>
             {
-                // Get the new binding path that was just assigned
+                // Ambil path binding baru yang baru saja di-assign
                 string newBindingPath = currentAction.bindings[bindingIndex].overridePath;
                 if (string.IsNullOrEmpty(newBindingPath))
                 {
@@ -126,20 +132,20 @@ public class KeyboardBindingUI : MonoBehaviour
                 
                 Debug.Log($"New binding path for {actionName}: {newBindingPath}");
                 
-                // Check if this key is already bound to another action and swap if needed
+                // Periksa apakah tombol ini sudah terikat ke aksi lain dan tukar bila perlu
                 HandleDuplicateBinding(newBindingPath);
                 
-                // Save the current binding
+                // Simpan binding saat ini
                 rebindManager.SaveBindingOverride(actionName, bindingIndex, currentAction.bindings[bindingIndex].overridePath);
                 
-                // Re-enable the action
+                // Aktifkan kembali aksinya
                 currentAction.Enable();
                 operation.Dispose();
                 
-                // Wait a frame then refresh all UIs
+                // Tunggu satu frame lalu refresh semua UI
                 StartCoroutine(RefreshAllUIsDelayed());
                 
-                // Hide "Press Any Key" UI
+                // Sembunyikan UI "Press Any Key"
                 if (pressAnyKeyUI != null)
                 {
                     pressAnyKeyUI.SetActive(false);
@@ -168,69 +174,69 @@ public class KeyboardBindingUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Check if the new binding is already used by another action
-    /// If so, swap the bindings
+    /// Periksa apakah binding baru sudah dipakai aksi lain
+    /// Jika ya, tukar binding-nya
     /// </summary>
     private void HandleDuplicateBinding(string newBindingPath)
     {
         if (rebindManager == null || rebindManager.gameInputs == null)
             return;
 
-        // Get the old binding path before we changed it
+        // Ambil path binding lama sebelum kita mengubahnya
         string oldBindingPath = currentAction.bindings[bindingIndex].path;
 
-        // Get all actions from the Player action map
+        // Ambil semua aksi dari action map Player
         var playerActions = rebindManager.gameInputs.Player.Get();
         
         foreach (var action in playerActions)
         {
-            // Check all bindings of this action
+            // Periksa semua binding aksi ini
             for (int i = 0; i < action.bindings.Count; i++)
             {
-                // Skip composite bindings (they don't have actual controls)
+                // Lewati binding komposit (tidak punya kontrol aktual)
                 if (action.bindings[i].isComposite)
                     continue;
                 
-                // Skip the exact binding we just changed
+                // Lewati binding persis yang baru kita ubah
                 if (action.name == actionName && i == bindingIndex)
                     continue;
                 
-                // Get the effective path of this binding
+                // Ambil path efektif dari binding ini
                 string existingPath = action.bindings[i].effectivePath;
                 
-                // Check if this binding path matches our new binding
+                // Periksa apakah path binding ini cocok dengan binding baru kita
                 if (existingPath == newBindingPath)
                 {
-                    // Found a duplicate! Swap the bindings
+                    // Ketemu duplikat! Tukar binding-nya
                     Debug.Log($"Duplicate found! Swapping {newBindingPath} with {oldBindingPath} on {action.name} binding {i}");
                     
-                    // Give the old binding to the conflicting action
+                    // Berikan binding lama ke aksi yang berkonflik
                     action.ApplyBindingOverride(i, oldBindingPath);
                     rebindManager.SaveBindingOverride(action.name, i, oldBindingPath);
                     
                     Debug.Log($"Swapped: {actionName} now has {newBindingPath}, {action.name} now has {oldBindingPath}");
-                    return; // Only swap with first match
+                    return; // Hanya tukar dengan kecocokan pertama
                 }
             }
         }
     }
     
     /// <summary>
-    /// Wait a frame then refresh all UI displays
+    /// Tunggu satu frame lalu refresh semua tampilan UI
     /// </summary>
     private IEnumerator RefreshAllUIsDelayed()
     {
-        // Wait a bit longer to ensure all bindings are saved
+        // Tunggu sedikit lebih lama agar semua binding tersimpan
         yield return new WaitForSeconds(0.1f);
         
         Debug.Log($"[KeyboardBinding] Refreshing all UIs after binding {actionName}");
         
-        // Refresh ALL binding UIs (including this one)
+        // Refresh SEMUA UI binding (termasuk yang ini)
         RefreshAllBindingUIs();
     }
 
     /// <summary>
-    /// Refresh all KeyboardBindingUI components in the scene
+    /// Refresh semua komponen KeyboardBindingUI di scene
     /// </summary>
     private void RefreshAllBindingUIs()
     {
@@ -245,20 +251,20 @@ public class KeyboardBindingUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Update the UI of another KeyboardBindingUI component
+    /// Perbarui UI komponen KeyboardBindingUI lain
     /// </summary>
     private void UpdateOtherBindingUI(string otherActionName, int otherBindingIndex)
     {
-        // Find all KeyboardBindingUI components in the scene
+        // Cari semua komponen KeyboardBindingUI di scene
         var allBindingUIs = FindObjectsOfType<KeyboardBindingUI>();
         
         foreach (var bindingUI in allBindingUIs)
         {
-            // Skip ourselves
+            // Lewati diri kita sendiri
             if (bindingUI == this)
                 continue;
             
-            // Find the matching binding UI and update it
+            // Cari UI binding yang cocok dan perbarui
             if (bindingUI.actionName == otherActionName && bindingUI.bindingIndex == otherBindingIndex)
             {
                 bindingUI.UpdateKeyDisplay();
@@ -269,7 +275,7 @@ public class KeyboardBindingUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Update the text display with the current key binding
+    /// Perbarui tampilan teks dengan binding tombol saat ini
     /// </summary>
     public void UpdateKeyDisplay()
     {
@@ -281,7 +287,7 @@ public class KeyboardBindingUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Get the current key name for this binding
+    /// Ambil nama tombol saat ini untuk binding ini
     /// </summary>
     public string GetCurrentKeyName()
     {
@@ -292,21 +298,21 @@ public class KeyboardBindingUI : MonoBehaviour
         if (action == null)
             return "???";
 
-        // Get the binding path
+        // Ambil path binding
         string bindingPath = action.bindings[bindingIndex].effectivePath;
         
-        // If this is a gamepad binding, use custom layout-aware names
+        // Jika ini binding gamepad, gunakan nama khusus yang sadar layout
         if (isGamepad && ControllerLayoutManager.Instance != null)
         {
             return ControllerLayoutManager.Instance.GetButtonDisplayName(bindingPath);
         }
         
-        // For keyboard or if layout manager not available, use default display string
+        // Untuk keyboard atau jika layout manager tidak tersedia, gunakan string tampilan default
         return action.GetBindingDisplayString(bindingIndex);
     }
 
     /// <summary>
-    /// Get an InputAction by name from GameInputs
+    /// Ambil InputAction berdasarkan nama dari GameInputs
     /// </summary>
     private InputAction GetInputAction(string name)
     {
@@ -318,7 +324,7 @@ public class KeyboardBindingUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Reset this binding to default
+    /// Reset binding ini ke default
     /// </summary>
     public void ResetToDefault()
     {
@@ -330,8 +336,8 @@ public class KeyboardBindingUI : MonoBehaviour
     }
     
     /// <summary>
-    /// Reset ALL bindings to default and refresh all UIs
-    /// Call this from a menu button
+    /// Reset SEMUA binding ke default dan refresh semua UI
+    /// Panggil ini dari tombol menu
     /// </summary>
     public void ResetAllBindingsToDefault()
     {
@@ -341,10 +347,10 @@ public class KeyboardBindingUI : MonoBehaviour
             return;
         }
         
-        // Reset all bindings in the manager
+        // Reset semua binding di manager
         rebindManager.ResetAllBindings();
         
-        // Refresh all binding UIs
+        // Refresh semua UI binding
         var allBindingUIs = FindObjectsOfType<KeyboardBindingUI>();
         foreach (var bindingUI in allBindingUIs)
         {

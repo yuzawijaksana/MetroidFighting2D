@@ -1,3 +1,9 @@
+﻿// ============================================================
+// CurrentUIScript — Tombol UI Host/Client untuk memulai sesi jaringan Netcode.
+// Dipakai/dihubungkan ke: NetworkManager.Singleton (StartHost/StartClient),
+//               tombol Host & Client pada UI koneksi.
+// Catatan: script network Netcode for GameObjects.
+// ============================================================
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;

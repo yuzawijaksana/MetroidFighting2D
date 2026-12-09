@@ -1,10 +1,15 @@
+// ============================================================
+// ControllerLayoutManager — Singleton (DontDestroyOnLoad). Mengatur tampilan nama
+// tombol Xbox vs PlayStation, auto-deteksi gamepad, dan simpan preferensi ke PlayerPrefs.
+// Dipakai/dihubungkan ke: KeyboardBindingUI (RefreshAllControllerUIs), InputSystem.onActionChange.
+// ============================================================
 using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
 
 /// <summary>
-/// Manages controller layout display (Xbox vs PlayStation button names)
-/// Can auto-detect or manually toggle between layouts
+/// Mengelola tampilan layout controller (nama tombol Xbox vs PlayStation).
+/// Bisa auto-deteksi atau di-toggle manual antar layout.
 /// </summary>
 public class ControllerLayoutManager : MonoBehaviour
 {
@@ -50,10 +55,10 @@ public class ControllerLayoutManager : MonoBehaviour
         
         if (autoDetect)
         {
-            // Listen for input device changes
+            // Dengarkan perubahan perangkat input
             InputSystem.onActionChange += OnActionChange;
             
-            // Check for controller changes periodically
+            // Cek perubahan controller secara berkala
             InvokeRepeating(nameof(DetectControllerLayout), 0.5f, 0.5f);
         }
     }
@@ -75,7 +80,7 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Auto-detect controller type from connected gamepad
+    /// Auto-deteksi jenis controller dari gamepad yang terhubung
     /// </summary>
     private void DetectControllerLayout()
     {
@@ -88,27 +93,27 @@ public class ControllerLayoutManager : MonoBehaviour
             
             ControllerLayout detectedLayout;
             
-            // For third-party controllers, check interface first, then device name
+            // Untuk controller pihak ketiga, cek interface dulu, lalu nama perangkat
             if (interfaceName.Contains("xinput"))
             {
-                // XInput = Xbox-style controller
+                // XInput = controller bergaya Xbox
                 detectedLayout = ControllerLayout.Xbox;
             }
             else if (deviceName.Contains("xbox") || deviceName.Contains("360") || deviceName.Contains("one"))
             {
-                // Device name mentions Xbox
+                // Nama perangkat menyebut Xbox
                 detectedLayout = ControllerLayout.Xbox;
             }
             else if (deviceName.Contains("playstation") || deviceName.Contains("dualshock") || deviceName.Contains("dualsense") || 
                      deviceName.Contains("ps4") || deviceName.Contains("ps5"))
             {
-                // Device name mentions PlayStation
+                // Nama perangkat menyebut PlayStation
                 detectedLayout = ControllerLayout.PlayStation;
             }
             else
             {
-                // Unknown third-party controller - default to Xbox (more common)
-                // User can manually toggle if needed
+                // Controller pihak ketiga yang tidak dikenal - default ke Xbox (lebih umum)
+                // User bisa men-toggle manual jika perlu
                 detectedLayout = ControllerLayout.Xbox;
             }
             
@@ -122,7 +127,7 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Manually toggle between Xbox and PlayStation layouts
+    /// Toggle manual antara layout Xbox dan PlayStation
     /// </summary>
     public void ToggleLayout()
     {
@@ -133,7 +138,7 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Set specific layout
+    /// Set layout tertentu
     /// </summary>
     public void SetLayout(ControllerLayout layout)
     {
@@ -144,19 +149,19 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Get the display name for a gamepad button based on current layout
+    /// Ambil nama tampilan untuk tombol gamepad berdasarkan layout saat ini
     /// </summary>
     public string GetButtonDisplayName(string bindingPath)
     {
         if (string.IsNullOrEmpty(bindingPath))
             return "Not Bound";
 
-        // Handle different binding path formats
+        // Tangani berbagai format binding path
         string path = bindingPath.ToLower();
 
         if (currentLayout == ControllerLayout.PlayStation)
         {
-            // PlayStation button names
+            // Nama tombol PlayStation
             if (path.Contains("buttonsouth")) return "Cross (✕)";
             if (path.Contains("buttoneast")) return "Circle (○)";
             if (path.Contains("buttonwest")) return "Square (□)";
@@ -176,9 +181,9 @@ public class ControllerLayoutManager : MonoBehaviour
             if (path.Contains("leftstick")) return "Left Stick";
             if (path.Contains("rightstick")) return "Right Stick";
         }
-        else // Xbox layout
+        else // Layout Xbox
         {
-            // Xbox button names
+            // Nama tombol Xbox
             if (path.Contains("buttonsouth")) return "A";
             if (path.Contains("buttoneast")) return "B";
             if (path.Contains("buttonwest")) return "X";
@@ -199,12 +204,12 @@ public class ControllerLayoutManager : MonoBehaviour
             if (path.Contains("rightstick")) return "Right Stick";
         }
 
-        // Fallback to default display
+        // Fallback ke tampilan default
         return bindingPath;
     }
 
     /// <summary>
-    /// Update the layout display text
+    /// Perbarui teks tampilan layout
     /// </summary>
     private void UpdateLayoutDisplay()
     {
@@ -215,7 +220,7 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Refresh all KeyboardBindingUI components to update button names
+    /// Refresh semua komponen KeyboardBindingUI untuk memperbarui nama tombol
     /// </summary>
     private void RefreshAllControllerUIs()
     {
@@ -233,7 +238,7 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Save layout preference
+    /// Simpan preferensi layout
     /// </summary>
     private void SaveLayout()
     {
@@ -242,7 +247,7 @@ public class ControllerLayoutManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Load layout preference
+    /// Muat preferensi layout
     /// </summary>
     private void LoadLayout()
     {

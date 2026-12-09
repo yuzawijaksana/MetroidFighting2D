@@ -1,13 +1,19 @@
+// ============================================================
+// ResolutionManager — UI pengaturan resolusi & fullscreen: cycle daftar resolusi,
+// toggle fullscreen, dan update TextMeshProUGUI (dengan force layout rebuild).
+// Dipakai/dihubungkan ke: Tombol UI settings (Previous/NextResolution, ApplyResolution,
+// ToggleFullscreen, ApplyFullscreen), Screen API.
+// ============================================================
 using UnityEngine;
 using TMPro;
 
 public class ResolutionManager : MonoBehaviour
 {
     [Header("Resolution Settings")]
-    [Tooltip("Text component that displays the current resolution")]
+    [Tooltip("Komponen teks yang menampilkan resolusi saat ini")]
     public TextMeshProUGUI resolutionText;
     
-    [Tooltip("Available resolutions")]
+    [Tooltip("Resolusi yang tersedia")]
     public Resolution[] availableResolutions = new Resolution[]
     {
         new Resolution { width = 1280, height = 720 },
@@ -18,7 +24,7 @@ public class ResolutionManager : MonoBehaviour
     };
     
     [Header("Fullscreen Settings")]
-    [Tooltip("Text component that displays On/Off")]
+    [Tooltip("Komponen teks yang menampilkan On/Off")]
     public TextMeshProUGUI fullscreenText;
     
     private int currentIndex = 0;
@@ -33,7 +39,7 @@ public class ResolutionManager : MonoBehaviour
 
     void Start()
     {
-        // Find the current resolution and set index
+        // Cari resolusi saat ini dan set index
         int currentWidth = Screen.width;
         int currentHeight = Screen.height;
         
@@ -46,7 +52,7 @@ public class ResolutionManager : MonoBehaviour
             }
         }
         
-        // Get current fullscreen state
+        // Ambil state fullscreen saat ini
         isFullscreen = Screen.fullScreen;
         
         UpdateResolutionDisplay();
@@ -54,7 +60,7 @@ public class ResolutionManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Cycle to the previous resolution (called by Left Action)
+    /// Pindah ke resolusi sebelumnya (dipanggil oleh Left Action)
     /// </summary>
     public void PreviousResolution()
     {
@@ -68,7 +74,7 @@ public class ResolutionManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Cycle to the next resolution (called by Right Action)
+    /// Pindah ke resolusi berikutnya (dipanggil oleh Right Action)
     /// </summary>
     public void NextResolution()
     {
@@ -82,7 +88,7 @@ public class ResolutionManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Apply the currently selected resolution (called by Confirm Action)
+    /// Terapkan resolusi yang sedang dipilih (dipanggil oleh Confirm Action)
     /// </summary>
     public void ApplyResolution()
     {
@@ -92,7 +98,7 @@ public class ResolutionManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Toggle fullscreen (called by Left or Right Action)
+    /// Toggle fullscreen (dipanggil oleh Left atau Right Action)
     /// </summary>
     public void ToggleFullscreen()
     {
@@ -102,7 +108,7 @@ public class ResolutionManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Apply the fullscreen setting (called by Confirm Action)
+    /// Terapkan pengaturan fullscreen (dipanggil oleh Confirm Action)
     /// </summary>
     public void ApplyFullscreen()
     {
@@ -118,7 +124,7 @@ public class ResolutionManager : MonoBehaviour
             resolutionText.text = $"{currentRes.width}x{currentRes.height}";
             Debug.Log($"Resolution display updated to: {currentRes.width}x{currentRes.height}");
             
-            // Force layout update to fix spacing
+            // Paksa update layout untuk memperbaiki spacing
             Canvas.ForceUpdateCanvases();
             RectTransform parentRect = resolutionText.rectTransform.parent as RectTransform;
             if (parentRect != null)
@@ -139,7 +145,7 @@ public class ResolutionManager : MonoBehaviour
             fullscreenText.text = isFullscreen ? "On" : "Off";
             Debug.Log($"Fullscreen display updated to: {fullscreenText.text}");
             
-            // Force layout update to fix spacing
+            // Paksa update layout untuk memperbaiki spacing
             Canvas.ForceUpdateCanvases();
             RectTransform parentRect = fullscreenText.rectTransform.parent as RectTransform;
             if (parentRect != null)

@@ -1,34 +1,41 @@
+﻿// ============================================================
+// DynamicButtonBackground — Otomatis mengganti sprite background tombol berdasarkan
+//               jumlah kata pada teks tombol (1 kata = 16x16, 2+ kata = 16x32).
+// Dipakai/dihubungkan ke: komponen Image dan TextMeshProUGUI pada tombol menu,
+//               menu-menu UI (GenericMenuSelection).
+// Catatan: berjalan juga di editor ([ExecuteAlways]).
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Automatically adjusts button background size based on text word count
-/// 1 word = 16x16, 2+ words = 16x32
+/// Otomatis menyesuaikan ukuran background tombol berdasarkan jumlah kata teks
+/// 1 kata = 16x16, 2+ kata = 16x32
 /// </summary>
 [ExecuteAlways]
 public class DynamicButtonBackground : MonoBehaviour
 {
     [Header("Background Settings")]
-    [Tooltip("The Image component to swap sprites on")]
+    [Tooltip("Komponen Image untuk mengganti sprite-nya")]
     public Image backgroundImage;
     
     [Header("Sprite Settings")]
-    [Tooltip("Sprite when text has 1 word (16x16)")]
+    [Tooltip("Sprite saat teks berisi 1 kata (16x16)")]
     public Sprite singleWordSprite;
     
-    [Tooltip("Sprite when text has 2+ words (16x32)")]
+    [Tooltip("Sprite saat teks berisi 2+ kata (16x32)")]
     public Sprite multiWordSprite;
     
     [Header("Optional: Auto-detect Text")]
-    [Tooltip("Auto-find TextMeshProUGUI in children if not assigned")]
+    [Tooltip("Cari TextMeshProUGUI di child otomatis jika tidak di-assign")]
     public TextMeshProUGUI buttonText;
     
     private string previousText = "";
     
     void Start()
     {
-        // Auto-find components if not assigned
+        // Cari komponen otomatis jika tidak di-assign
         if (backgroundImage == null)
         {
             backgroundImage = GetComponent<Image>();
@@ -44,7 +51,7 @@ public class DynamicButtonBackground : MonoBehaviour
     
     void Update()
     {
-        // Check if text changed
+        // Periksa apakah teks berubah
         if (buttonText != null && buttonText.text != previousText)
         {
             previousText = buttonText.text;
@@ -53,17 +60,17 @@ public class DynamicButtonBackground : MonoBehaviour
     }
     
     /// <summary>
-    /// Update the background size based on word count
+    /// Perbarui ukuran background berdasarkan jumlah kata
     /// </summary>
     public void UpdateBackgroundSize()
     {
         if (backgroundImage == null || buttonText == null)
             return;
         
-        // Count words in the text
+        // Hitung jumlah kata dalam teks
         int wordCount = CountWords(buttonText.text);
         
-        // Swap sprite based on word count
+        // Ganti sprite berdasarkan jumlah kata
         if (wordCount <= 1)
         {
             if (singleWordSprite != null)
@@ -79,25 +86,25 @@ public class DynamicButtonBackground : MonoBehaviour
             }
         }
         
-        // Optional: Set native size to match sprite dimensions
+        // Opsional: set ukuran native agar sesuai dimensi sprite
         backgroundImage.SetNativeSize();
     }
     
     /// <summary>
-    /// Count words in a string
+    /// Hitung jumlah kata dalam sebuah string
     /// </summary>
     private int CountWords(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return 0;
         
-        // Split by spaces and count non-empty entries
+        // Pisahkan berdasarkan spasi dan hitung entri yang tidak kosong
         string[] words = text.Split(new char[] { ' ', '\t', '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
         return words.Length;
     }
     
     /// <summary>
-    /// Call this from editor or code to force update
+    /// Panggil ini dari editor atau kode untuk memaksa pembaruan
     /// </summary>
     [ContextMenu("Force Update Background")]
     public void ForceUpdate()

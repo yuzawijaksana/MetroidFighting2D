@@ -1,3 +1,10 @@
+﻿// ============================================================
+// PlayerAttack - Pusat sistem serangan: memetakan AttackType (light/heavy/air/sprint)
+// ke behavior karakter, cooldown serangan, dan sinkronisasi hitbox dengan Animator.
+// Dipakai/dihubungkan ke: PlayerController (gating serangan saat input),
+// ICharacterBehavior/BearController/BirdController/SquirrelController
+// (memanggil PerformAttack), AttackHitbox, Damageable, Animator (parameter Hitbox.Active dll).
+// ============================================================
 using System.Collections;
 using UnityEngine;
 using System;
@@ -18,7 +25,8 @@ public class PlayerAttack : MonoBehaviour
         SideHeavy,
         DownHeavy,
         Recovery,
-        GroundPound
+        GroundPound,
+        SprintAttack
     }
 
     public GameObject attackHitbox;
@@ -32,6 +40,9 @@ public class PlayerAttack : MonoBehaviour
     private Dictionary<AttackType, Action> attackBehaviors;
     private ICharacterBehavior characterBehavior;
     private Damageable selfDamageable;
+
+    // Status sprint dari PlayerController (di-refresh oleh PlayerController tiap serangan dipicu)
+    public bool isSprinting { get; set; }
 
     [Header("Attack Cooldowns")]
     public float sameAttackCooldown = 0.75f;
@@ -65,7 +76,8 @@ public class PlayerAttack : MonoBehaviour
             { AttackType.SideHeavy, () => characterBehavior?.PerformAttack(AttackType.SideHeavy) },
             { AttackType.DownHeavy, () => characterBehavior?.PerformAttack(AttackType.DownHeavy) },
             { AttackType.Recovery, () => characterBehavior?.PerformAttack(AttackType.Recovery) },
-            { AttackType.GroundPound, () => characterBehavior?.PerformAttack(AttackType.GroundPound) }
+            { AttackType.GroundPound, () => characterBehavior?.PerformAttack(AttackType.GroundPound) },
+            { AttackType.SprintAttack, () => characterBehavior?.PerformAttack(AttackType.SprintAttack) }
         };
     }
 
@@ -159,6 +171,12 @@ public class PlayerAttack : MonoBehaviour
 
     private AttackType DetermineAttackType(bool isGrounded, float verticalInput, float horizontalInput, bool isLightAttack)
     {
+        // Serangan sprint: prioritas tertinggi saat sedang sprint (Swift Step style)
+        if (isSprinting && isLightAttack)
+        {
+            return AttackType.SprintAttack;
+        }
+
         if (isGrounded)
         {
             if (verticalInput > 0)

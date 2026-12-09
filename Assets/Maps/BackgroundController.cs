@@ -1,3 +1,10 @@
+﻿// ============================================================
+// BackgroundController — Script parallax background: auto-scroll (menu utama) atau
+//               parallax mengikuti kamera saat gameplay, dengan tile berulang.
+// Dipakai/dihubungkan ke: kamera gameplay (parallaxEffect),
+//               background scene MainMenu (autoScroll).
+// Catatan: nama kelas di file ini adalah BackgroundParallax.
+// ============================================================
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
@@ -26,10 +33,10 @@ public class BackgroundParallax : MonoBehaviour
     {
         if (autoScroll)
         {
-            // Auto-scroll mode for main menu - infinite loop
+            // Mode auto-scroll untuk menu utama - loop tak terbatas
             autoScrollOffset += autoScrollSpeed * Time.fixedDeltaTime;
             
-            // Keep offset looping infinitely using modulo
+            // Jaga offset tetap berulang tanpa henti menggunakan modulo
             if (autoScrollOffset > length)
             {
                 autoScrollOffset = autoScrollOffset % length;
@@ -43,7 +50,7 @@ public class BackgroundParallax : MonoBehaviour
         }
         else
         {
-            // Camera-based parallax for gameplay
+            // Parallax berbasis kamera untuk gameplay
             float movement = camera.transform.position.x * (1 - parallaxEffect);
             float dist = camera.transform.position.x * parallaxEffect;
 

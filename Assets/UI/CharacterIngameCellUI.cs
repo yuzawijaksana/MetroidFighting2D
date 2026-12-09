@@ -1,3 +1,9 @@
+﻿// ============================================================
+// CharacterIngameCellUI — UI satu pemain saat bertarung: nama, artwork, warna health,
+//               persentase damage, dan sisa nyawa (hati).
+// Dipakai/dihubungkan ke: CharacterCard, Damageable (GetHealthColor/currentHealth),
+//               CharacterIngameGridUI (instansiasi cell dari prefab), UI in-game GameStarter.
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
@@ -6,14 +12,14 @@ using System.Collections.Generic;
 public class CharacterIngameCellUI : MonoBehaviour
 {
     [Header("References (Assign in Inspector)")]
-    public Image maskImage; // The mask image to change color
-    public Image artworkImage; // The character artwork image
-    public Text nameText; // The character name text
-    public Text damageText; // The damage percentage text (assign in inspector)
+    public Image maskImage; // Image mask yang warnanya diubah
+    public Image artworkImage; // Image artwork karakter
+    public Text nameText; // Teks nama karakter
+    public Text damageText; // Teks persentase damage (assign di inspector)
 
     [Header("Health UI")]
-    public Transform heartsGrid;   // Assign your grid transform in inspector
-    public Sprite heartSprite;     // Assign your heart sprite in inspector
+    public Transform heartsGrid;   // Assign transform grid di inspector
+    public Sprite heartSprite;     // Assign sprite hati di inspector
 
     [HideInInspector]
     public CharacterCard characterCard;
@@ -24,14 +30,14 @@ public class CharacterIngameCellUI : MonoBehaviour
     private float hitEffectScale = 1.3f;
     private float hitEffectDuration = 0.15f;
 
-    // Call this to update the mask color (e.g., for health)
+    // Panggil ini untuk memperbarui warna mask (mis. untuk health)
     public void SetMaskColor(Color color)
     {
         if (maskImage != null)
             maskImage.color = color;
     }
 
-    // Call this to set the character info (sprite and name)
+    // Panggil ini untuk mengatur info karakter (sprite dan nama)
     public void SetCharacterInfo(Sprite sprite, string charName)
     {
         if (artworkImage != null)
@@ -48,11 +54,11 @@ public class CharacterIngameCellUI : MonoBehaviour
             if (artworkImage != null)
                 artworkImage.sprite = characterCard.characterSprite;
             if (nameText != null)
-                nameText.text = characterCard.characterName; // Always show character name
+                nameText.text = characterCard.characterName; // Selalu tampilkan nama karakter
         }
     }
 
-    // Call this to update the mask color based on a Damageable component
+    // Panggil ini untuk memperbarui warna mask berdasarkan komponen Damageable
     public void UpdateMaskColor(Damageable damageable)
     {
         if (damageable != null)
@@ -84,7 +90,7 @@ public class CharacterIngameCellUI : MonoBehaviour
         float downTime = hitEffectDuration * 0.5f;
         int bigFont = Mathf.RoundToInt(defaultFontSize * hitEffectScale);
 
-        // Scale up
+        // Memperbesar
         while (elapsed < upTime)
         {
             float t = elapsed / upTime;
@@ -94,7 +100,7 @@ public class CharacterIngameCellUI : MonoBehaviour
         }
         damageText.fontSize = bigFont;
 
-        // Scale down
+        // Memperkecil
         elapsed = 0f;
         while (elapsed < downTime)
         {
@@ -106,10 +112,10 @@ public class CharacterIngameCellUI : MonoBehaviour
         damageText.fontSize = defaultFontSize;
     }
 
-    // Call this to initialize the hearts UI, now takes maxHearts from Damageable
+    // Panggil ini untuk menginisialisasi UI hati, sekarang maxHearts diambil dari Damageable
     public void InitHearts(int maxHearts)
     {
-        // Only create new hearts if not enough exist
+        // Hanya buat hati baru jika belum cukup
         int toCreate = maxHearts - heartImages.Count;
         for (int i = 0; i < toCreate; i++)
         {
@@ -120,7 +126,7 @@ public class CharacterIngameCellUI : MonoBehaviour
             img.SetNativeSize();
             heartImages.Add(img);
         }
-        // Set all hearts active, then SetHearts will handle visibility
+        // Set semua hati aktif, lalu SetHearts yang mengatur visibilitasnya
         for (int i = 0; i < heartImages.Count; i++)
         {
             heartImages[i].gameObject.SetActive(i < maxHearts);
@@ -129,7 +135,7 @@ public class CharacterIngameCellUI : MonoBehaviour
 
     public void ClearHearts()
     {
-        // Instead of destroying, just set all to inactive
+        // Alih-alih menghancurkan, cukup nonaktifkan semuanya
         foreach (var img in heartImages)
         {
             if (img != null)
@@ -137,7 +143,7 @@ public class CharacterIngameCellUI : MonoBehaviour
         }
     }
 
-    // Call this to update the hearts display (e.g., after losing a life)
+    // Panggil ini untuk memperbarui tampilan hati (mis. setelah kehilangan nyawa)
     public void SetHearts(int currentHearts)
     {
         for (int i = 0; i < heartImages.Count; i++)

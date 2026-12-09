@@ -1,3 +1,9 @@
+// ============================================================
+// CharacterAnimationController â€” Wrapper Animator: PlayAnimation, SetTrigger,
+// SetBool, GetAnimationLength, dan debug info frame animasi.
+// Dipakai/dihubungkan ke: BearController/BirdController/SquirrelController
+// (memanggil PlayAnimation dll. di file ini), Animator.
+// ============================================================
 using UnityEngine;
 
 public class CharacterAnimationController : MonoBehaviour
@@ -51,7 +57,7 @@ public class CharacterAnimationController : MonoBehaviour
                 }
             }
         }
-        return 0.2f; // Default fallback length
+        return 0.2f; // Panjang fallback bawaan
     }
 
     void Update()

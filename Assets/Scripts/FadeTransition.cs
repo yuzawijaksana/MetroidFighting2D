@@ -1,3 +1,8 @@
+// ============================================================
+// FadeTransition — Singleton auto-create (DontDestroyOnLoad). Layar fade hitam
+// untuk transisi (FadeOut/FadeIn/FadeOutAndIn) memakai unscaled time.
+// Dipakai/dihubungkan ke: CameraManager (FadeOut/FadeIn saat transisi portal).
+// ============================================================
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
@@ -47,7 +52,7 @@ public class FadeTransition : MonoBehaviour
     
     private void SetupFadeUI()
     {
-        // Create fade canvas if not assigned
+        // Buat fade canvas jika belum di-assign
         if (fadeCanvas == null)
         {
             GameObject canvasGO = new GameObject("FadeCanvas");
@@ -55,7 +60,7 @@ public class FadeTransition : MonoBehaviour
             
             fadeCanvas = canvasGO.AddComponent<Canvas>();
             fadeCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            fadeCanvas.sortingOrder = 1000; // Very high to appear over everything
+            fadeCanvas.sortingOrder = 1000; // Sangat tinggi agar tampil di atas segalanya
             
             CanvasScaler scaler = canvasGO.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -64,7 +69,7 @@ public class FadeTransition : MonoBehaviour
             canvasGO.AddComponent<GraphicRaycaster>();
         }
         
-        // Create fade image if not assigned
+        // Buat fade image jika belum di-assign
         if (fadeImage == null)
         {
             GameObject imageGO = new GameObject("FadeImage");
@@ -73,7 +78,7 @@ public class FadeTransition : MonoBehaviour
             fadeImage = imageGO.AddComponent<Image>();
             fadeImage.color = fadeColor;
             
-            // Make it fullscreen
+            // Buat menjadi fullscreen
             RectTransform rect = fadeImage.rectTransform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
@@ -81,7 +86,7 @@ public class FadeTransition : MonoBehaviour
             rect.offsetMax = Vector2.zero;
         }
         
-        // Start with transparent
+        // Mulai dengan transparan
         SetFadeAlpha(0f);
         fadeCanvas.gameObject.SetActive(false);
     }
@@ -141,16 +146,16 @@ public class FadeTransition : MonoBehaviour
     {
         isFading = true;
         
-        // Fade out
+        // Fade out (gelapkan)
         yield return StartCoroutine(FadeCoroutine(0f, 1f, null));
         
-        // Execute mid-fade action (camera bound change)
+        // Jalankan aksi mid-fade (perubahan camera bound)
         onMidFade?.Invoke();
         
-        // Short pause while screen is black
+        // Jeda singkat saat layar hitam
         yield return new WaitForSecondsRealtime(0.1f);
         
-        // Fade in
+        // Fade in (terangkan)
         yield return StartCoroutine(FadeCoroutine(1f, 0f, null));
         
         isFading = false;
@@ -172,7 +177,7 @@ public class FadeTransition : MonoBehaviour
         return isFading;
     }
     
-    // Quick fade methods
+    // Metode fade cepat
     public static void QuickFadeOut(System.Action onComplete = null)
     {
         Instance.FadeOut(onComplete);

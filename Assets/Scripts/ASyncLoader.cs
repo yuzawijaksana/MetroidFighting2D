@@ -1,9 +1,14 @@
+// ============================================================
+// ASyncLoader — Memuat scene secara asinkron dengan loading screen + slider progress.
+// Dipakai/dihubungkan ke: Tombol UI menu utama (LoadLevelBtn) dan loadingSlider.
+// Catatan: Masih WIP.
+// ============================================================
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
-// This script is for loading a scene asynchronously (loading screen) WIP
+// Skrip ini untuk memuat scene secara asinkron (loading screen) WIP
 public class ASyncLoader : MonoBehaviour
 {
     [Header("Menu Screens")]

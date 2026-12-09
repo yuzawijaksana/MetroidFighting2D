@@ -1,10 +1,16 @@
+// ============================================================
+// InputRebindingManager — Singleton (DontDestroyOnLoad). Memiliki instance GameInputs,
+// mengelola rebind tombol dan menyimpan override binding ke PlayerPrefs.
+// Dipakai/dihubungkan ke: PlayerController (memakai gameInputs),
+// TutorialPromptTrigger (gameInputs.Player.FindAction) — script telah dihapus (backup di AssetsBackup).
+// ============================================================
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Manages input rebinding and saves bindings to PlayerPrefs
+/// Mengelola rebinding input dan menyimpan binding ke PlayerPrefs
 /// </summary>
 public class InputRebindingManager : MonoBehaviour
 {
@@ -35,7 +41,7 @@ public class InputRebindingManager : MonoBehaviour
 
     void InitializeInputs()
     {
-        // Always create a new instance of GameInputs
+        // Selalu buat instance baru GameInputs
         gameInputs = new GameInputs();
 
         LoadBindings();
@@ -43,7 +49,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Start rebinding for a specific action
+    /// Mulai rebinding untuk action tertentu
     /// </summary>
     public void StartRebinding(string actionName, int bindingIndex, Action<bool> onComplete)
     {
@@ -55,17 +61,17 @@ public class InputRebindingManager : MonoBehaviour
             return;
         }
 
-        // Disable the action before rebinding
+        // Nonaktifkan action sebelum rebinding
         action.Disable();
 
         var rebindOperation = action.PerformInteractiveRebinding(bindingIndex)
             .OnMatchWaitForAnother(0.1f)
             .OnComplete(operation =>
             {
-                // Save the override
+                // Simpan override
                 SaveBinding(actionName, bindingIndex);
                 
-                // Re-enable the action
+                // Aktifkan kembali action
                 action.Enable();
                 operation.Dispose();
                 
@@ -82,7 +88,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Reset a specific binding to default
+    /// Reset binding tertentu ke default
     /// </summary>
     public void ResetBinding(string actionName, int bindingIndex)
     {
@@ -101,7 +107,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Reset all bindings to default
+    /// Reset semua binding ke default
     /// </summary>
     public void ResetAllBindings()
     {
@@ -112,7 +118,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Get the current binding display string for an action
+    /// Ambil string tampilan binding saat ini untuk sebuah action
     /// </summary>
     public string GetBindingDisplayString(string actionName, int bindingIndex)
     {
@@ -123,7 +129,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Save a specific binding override
+    /// Simpan override binding tertentu
     /// </summary>
     private void SaveBinding(string actionName, int bindingIndex)
     {
@@ -138,7 +144,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Save a specific binding override with a custom path (used for swapping bindings)
+    /// Simpan override binding tertentu dengan path kustom (dipakai untuk menukar binding)
     /// </summary>
     public void SaveBindingOverride(string actionName, int bindingIndex, string overridePath)
     {
@@ -148,7 +154,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Save all binding overrides to PlayerPrefs
+    /// Simpan semua override binding ke PlayerPrefs
     /// </summary>
     private void SaveAllBindings()
     {
@@ -158,7 +164,7 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Load all saved bindings from PlayerPrefs
+    /// Muat semua binding tersimpan dari PlayerPrefs
     /// </summary>
     private void LoadBindings()
     {
@@ -173,7 +179,7 @@ public class InputRebindingManager : MonoBehaviour
 
         rebindOverrides = loadedBindings.ToDictionary();
 
-        // Apply all loaded overrides
+        // Terapkan semua override yang dimuat
         foreach (var kvp in rebindOverrides)
         {
             string[] parts = kvp.Key.Split('_');
@@ -190,11 +196,11 @@ public class InputRebindingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Get an InputAction by name
+    /// Ambil InputAction berdasarkan nama
     /// </summary>
     private InputAction GetInputAction(string actionName)
     {
-        // Check Player action map
+        // Cek action map Player
         var playerAction = gameInputs.Player.Get().FindAction(actionName);
         if (playerAction != null) return playerAction;
 
@@ -211,7 +217,7 @@ public class InputRebindingManager : MonoBehaviour
         }
     }
 
-    // Serializable wrapper for Dictionary
+    // Wrapper serializable untuk Dictionary
     [Serializable]
     private class SerializableBindings
     {

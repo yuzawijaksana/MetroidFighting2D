@@ -1,104 +1,94 @@
-using System.Collections;
+// ============================================================
+// AttackHitbox — Hitbox serangan: memberi damage & knockback ke target,
+// mengatur hitstop dan feedback (mundur/pogo) pada penyerang.
+// Dipakai/dihubungkan ke: Damageable (memanggil TakeDamage), PlayerController
+// (mengatur gerak penyerang saat hit), PlayerAttack (mengaktifkan/memicu
+// hitbox ini via Initialize), GlobalSettings (hitstop — belum tersambung),
+// Collider2D (trigger).
+// ============================================================
 using System.Collections.Generic;
 using UnityEngine;
 
 public class AttackHitbox : MonoBehaviour
 {
-    public GameObject originatingPlayer; // Reference to the player who initiated the attack
-    public float damage = 5f; // Light attack damage
-    public float baseKnockback = 0.5f; // Base knockback
-    public float knockbackGrowth = 0.1f; // Knockback growth per damage percent
+    #region Inspector Settings
 
-    [Tooltip("Hitstop duration in frames (e.g., 7 = 7 frames)")]
-    [Range(1, 30)]
-    public int hitstopFrames = 7;
+    [Header("Hitbox Settings")]
+    [Tooltip("Referensi ke pemain yang memulai serangan (di-set via Initialize).")]
+    public GameObject originatingPlayer;
+    public float damage = 5f;
+    [Tooltip("Jika true, dinonaktifkan setelah hit pertama.")]
+    public bool singleHitPerActivation = false;
+    public float hitboxActiveTime = 0f; // Jika > 0, dinonaktifkan setelah waktu ini (belum dipakai)
+
+    [Header("Knockback Settings")]
+    public float baseKnockback = 0.5f;
+    [Tooltip("Pertumbuhan knockback per persentase HP target (formula ala Smash).")]
+    public float knockbackGrowth = 0.1f;
+    [Tooltip("Pengali gaya knockback. 0.05 adalah awalan yang bagus untuk gravity scale 2.5.")]
+    public float knockbackMultiplier = 0.5f;
 
     [System.Serializable]
     public struct KnockbackVector
     {
-        public float x; // Use -1, 0, or 1 for X, will be multiplied by facingSign
-        public float y; // Use -1, 0, or 1 for Y
+        public float x; // Gunakan -1, 0, atau 1 untuk X, dikalikan facingSign
+        public float y; // Gunakan -1, 0, atau 1 untuk Y
     }
 
-    public KnockbackVector knockback = new KnockbackVector { x = 1, y = 0 }; // Set in inspector
-    private PlayerController playerController; // Reference to PlayerController
+    [Tooltip("Arah knockback relatif arah hadap. (0,0) = otomatis dari posisi relatif target.")]
+    public KnockbackVector knockback = new KnockbackVector { x = 1, y = 0 };
 
-    // Per-target: last hit time
-    private Dictionary<Damageable, float> hitCooldown = new Dictionary<Damageable, float>();
+    [Header("Hitstop Settings")]
+    [Tooltip("Durasi hitstop dalam frame (mis. 7 = 7 frame).")]
+    [Range(1, 30)]
+    public int hitstopFrames = 7;
 
-    [Header("Hitbox Settings")]
-    public bool singleHitPerActivation = false; // If true, disables after first hit
-    public float hitboxActiveTime = 0f; // If > 0, disables after this time
-
-    [Header("Knockback Tuning")]
-    [Tooltip("Multiplier for knockback force. Adjust for game feel. 0.05 is a good start for gravity scale 2.5.")]
-    public float knockbackMultiplier = 0.5f;
-    
+    [System.Serializable]
     public enum FeedbackType
     {
-        None,           // No feedback
-        Backwards,      // Push player backwards
-        Jump,           // Make player jump (pogo effect)
-        BackwardsJump   // Push backwards and make jump
+        None,           // Tanpa feedback
+        Backwards,      // Dorong pemain ke belakang
+        Jump,           // Buat pemain melompat (efek pogo)
+        BackwardsJump   // Dorong ke belakang dan buat melompat
     }
-    
-    [Tooltip("Type of feedback when attack connects")]
+
+    [Header("Attacker Feedback Settings")]
+    [Tooltip("Jenis feedback pada penyerang saat serangan kena.")]
     public FeedbackType feedbackType = FeedbackType.Backwards;
-    
-    [Tooltip("Horizontal knockback force applied to the attacking player when hit connects")]
+    [Tooltip("Gaya knockback horizontal ke penyerang saat hit kena.")]
     public float attackerHorizontalForce = 5f;
-    
-    [Tooltip("Vertical force applied to the attacking player (for jump/pogo effects)")]
+    [Tooltip("Gaya vertikal ke penyerang (untuk efek lompat/pogo).")]
     public float attackerVerticalForce = 8f;
-    
-    [Tooltip("Force multiplier for moving attacks (higher values to overcome movement momentum)")]
+    [Tooltip("Pengali gaya untuk serangan bergerak (untuk mengatasi momentum).")]
     public float movingAttackForceMultiplier = 2f;
-    
-    [Tooltip("Stop attack animation immediately when hit connects")]
+
+    [Header("On-Hit Behavior")]
+    [Tooltip("Hentikan animasi serangan segera saat hit kena.")]
     public bool stopAnimationOnHit = true;
-    [Tooltip("Disable hitbox immediately when hit connects")]
+    [Tooltip("Nonaktifkan hitbox segera saat hit kena.")]
     public bool disableHitboxOnHit = true;
-    [Tooltip("Stop any ongoing movement/attack coroutines")]
+    [Tooltip("Hentikan semua coroutine gerakan/serangan yang sedang berjalan.")]
     public bool stopMovementOnHit = true;
 
+    #endregion
+
+    #region Internal State
+
+    // CATATAN: playerController tidak pernah di-assign (assignment di Start
+    // dikomentari), sehingga feedback penyerang & facingSign belum berfungsi.
+    private PlayerController playerController;
     private bool hitboxActive = true;
     private HashSet<Damageable> hitThisActivation = new HashSet<Damageable>();
     private Collider2D hitboxCollider;
+
+    #endregion
 
     private void Awake()
     {
         hitboxCollider = GetComponent<Collider2D>();
         if (hitboxCollider == null)
-            Debug.LogError("AttackHitbox requires a Collider2D.");
-    }
-
-    private void Start()
-    {
-        // playerController = GetComponentInParent<PlayerController>();
-        
-        // // If no PlayerController found, check for EnemyAIController (for enemy attacks)
-        // if (playerController == null)
-        // {
-        //     EnemyAIController enemyController = GetComponentInParent<EnemyAIController>();
-        //     if (enemyController == null)
-        //     {
-        //         Debug.LogWarning("Neither PlayerController nor EnemyAIController found. AttackHitbox may not function properly.");
-        //     }
-        // }
-    }
-
-    private void Update()
-    {
-        // Clean up expired targets (optional, for memory)
-        var expired = new List<Damageable>();
-        foreach (var kvp in hitCooldown)
         {
-            if (kvp.Key == null)
-                expired.Add(kvp.Key);
-        }
-        foreach (var key in expired)
-        {
-            hitCooldown.Remove(key);
+            Debug.LogError("AttackHitbox membutuhkan Collider2D.");
         }
     }
 
@@ -107,7 +97,9 @@ public class AttackHitbox : MonoBehaviour
         hitboxActive = true;
         hitThisActivation.Clear();
         if (hitboxCollider != null)
+        {
             hitboxCollider.enabled = true;
+        }
     }
 
     private void OnDisable()
@@ -121,6 +113,8 @@ public class AttackHitbox : MonoBehaviour
 
         Damageable target = collision.GetComponentInChildren<Damageable>();
         if (target == null) return;
+
+        // Abaikan diri sendiri (penyerang)
         if (collision == null ||
             collision.gameObject == playerController?.gameObject ||
             collision.gameObject == originatingPlayer ||
@@ -129,29 +123,19 @@ public class AttackHitbox : MonoBehaviour
             return;
         }
 
-        // Prevent multiple hits per activation (even if OnTriggerEnter2D is called multiple times)
-        if (hitThisActivation.Contains(target))
-            return;
+        // Cegah hit ganda pada target yang sama dalam satu aktivasi
+        if (hitThisActivation.Contains(target)) return;
 
         ApplyKnockback(target);
-        
-        // Apply feedback knockback to attacking player
         ApplyAttackerFeedback();
-        
+        TriggerHitstop();
         hitThisActivation.Add(target);
 
-        // Trigger hitstop using GlobalSettings
-        if (GlobalSettings.Instance != null && hitstopFrames > 0)
-        {
-            // Convert frames to seconds, assuming 60 FPS as a common baseline for "frames"
-            // Alternatively, use a fixed small value or Time.fixedDeltaTime * hitstopFrames
-            float hitstopDurationSeconds = hitstopFrames / 60.0f; 
-            // GlobalSettings.Instance.TriggerHitPause(hitstopDurationSeconds);
-        }
-
-        // Disable hitbox after first hit to prevent further hits until next activation
+        // Nonaktifkan hitbox setelah hit pertama sampai aktivasi berikutnya
         if (disableHitboxOnHit && hitboxCollider != null)
+        {
             hitboxCollider.enabled = false;
+        }
         hitboxActive = false;
     }
 
@@ -164,155 +148,151 @@ public class AttackHitbox : MonoBehaviour
         }
     }
 
+    #region Knockback & Damage
+
     private void ApplyKnockback(Damageable target)
     {
         if (target == null) return;
-
-        // Prevent multiple knockbacks per activation (per hit)
-        if (hitThisActivation.Contains(target))
-            return;
+        if (hitThisActivation.Contains(target)) return; // Cegah knockback ganda per hit
 
         Vector2 knockbackDir;
 
-        // Check if knockback is set to (0,0) - use relative positioning
         if (knockback.x == 0 && knockback.y == 0)
         {
-            // Calculate relative direction from hitbox center to target
-            Vector2 hitboxCenter = transform.position;
-            Vector2 targetPosition = target.transform.position;
-            knockbackDir = (targetPosition - hitboxCenter).normalized;
-            
-            Debug.Log($"Relative knockback direction for {target.name}: {knockbackDir}");
+            // Arah otomatis: dari pusat hitbox ke target
+            knockbackDir = ((Vector2)target.transform.position - (Vector2)transform.position).normalized;
         }
         else
         {
-            // Use predefined knockback direction
+            // Arah fixed, dikalikan arah hadap penyerang
             int facingSign = (playerController != null && playerController.isFacingRight) ? 1 : -1;
             knockbackDir = new Vector2(knockback.x * facingSign, knockback.y).normalized;
         }
 
+        // Formula ala Smash: makin rendah HP target, makin jauh terpental
         float percent = (target.currentHealth <= 0f) ? 1f : target.currentHealth;
         float knockbackForce = (baseKnockback + (percent * knockbackGrowth)) * knockbackMultiplier;
 
-        Vector2 knockbackVec = knockbackDir * knockbackForce;
-
-        target.TakeDamage(damage, knockbackVec, originatingPlayer);
-
-        // Mark as hit for this activation to prevent repeated knockback
+        target.TakeDamage(damage, knockbackDir * knockbackForce, originatingPlayer);
         hitThisActivation.Add(target);
-        
-        Debug.Log($"Knockback applied to {target.name}: Direction={knockbackDir}, Force={knockbackForce}");
     }
+
+    private void TriggerHitstop()
+    {
+        // Hitstop belum tersambung: HitStop.cs kosong & TriggerHitPause belum diimplementasi
+        if (GlobalSettings.Instance != null && hitstopFrames > 0)
+        {
+            float hitstopDurationSeconds = hitstopFrames / 60.0f; // Baseline 60 FPS
+            // GlobalSettings.Instance.TriggerHitPause(hitstopDurationSeconds);
+        }
+    }
+
+    #endregion
+
+    #region Attacker Feedback
 
     private void ApplyAttackerFeedback()
     {
         if (playerController == null || feedbackType == FeedbackType.None) return;
 
-        // Get player's Rigidbody2D
         Rigidbody2D playerRb = playerController.GetComponent<Rigidbody2D>();
         if (playerRb == null)
         {
-            Debug.LogWarning("Player Rigidbody2D not found for attacker feedback");
+            Debug.LogWarning("Rigidbody2D penyerang tidak ditemukan untuk feedback.");
             return;
         }
 
-        // Stop ongoing movement/attack coroutines if enabled
         if (stopMovementOnHit)
         {
-            // Stop all coroutines on the player to interrupt moving attacks
-            playerController.StopAllCoroutines();
-            
-            // Try to get BirdController and stop its coroutines too
-            BirdController birdController = playerController.GetComponent<BirdController>();
-            if (birdController != null)
-            {
-                birdController.StopAllCoroutines();
-                Debug.Log("Stopped BirdController coroutines for moving attack feedback");
-            }
-
-            // Reset gravity if it was modified by flying attacks
-            if (playerRb.gravityScale != 2.5f) // Assuming 2.5f is normal gravity
-            {
-                playerRb.gravityScale = 2.5f;
-                Debug.Log("Reset gravity scale for feedback");
-            }
-
-            // Reset rotation if it was modified by diagonal attacks
-            if (playerController.transform.rotation != Quaternion.identity)
-            {
-                playerController.transform.rotation = Quaternion.identity;
-                Debug.Log("Reset rotation for feedback");
-            }
+            StopAttackerMovement(playerRb);
         }
 
-        // Calculate force multiplier - higher for moving attacks to overcome momentum
-        float forceMultiplier = IsMovingAttack() ? movingAttackForceMultiplier : 1f;
-        
-        Vector2 feedbackForce = Vector2.zero;
-        
-        // First, reset current velocity to ensure feedback works
-        Vector2 currentVelocity = playerRb.linearVelocity;
-        
+        // Serangan bergerak (momentum tinggi) butuh gaya feedback lebih besar
+        float forceMultiplier = IsMovingAttack(playerRb) ? movingAttackForceMultiplier : 1f;
+
         switch (feedbackType)
         {
             case FeedbackType.Backwards:
-                // Push player backwards (opposite to facing direction)
-                int backwardSign = playerController.isFacingRight ? -1 : 1;
-                // Reset horizontal velocity first, then apply stronger feedback force
-                playerRb.linearVelocity = new Vector2(0f, currentVelocity.y);
-                feedbackForce = new Vector2(backwardSign * attackerHorizontalForce * forceMultiplier, 0f);
-                playerRb.AddForce(feedbackForce, ForceMode2D.Impulse);
-                Debug.Log($"Backwards feedback applied: Force={feedbackForce}, Multiplier={forceMultiplier}");
+                ApplyBackwardsFeedback(playerRb, forceMultiplier);
                 break;
-                
             case FeedbackType.Jump:
-                // Make player jump (pogo effect) - reset Y velocity first for consistent jump
-                playerRb.linearVelocity = new Vector2(currentVelocity.x, 0f);
-                feedbackForce = new Vector2(0f, attackerVerticalForce * forceMultiplier);
-                playerRb.AddForce(feedbackForce, ForceMode2D.Impulse);
-                Debug.Log($"Jump feedback applied: Force={feedbackForce}, Multiplier={forceMultiplier}");
+                ApplyJumpFeedback(playerRb, forceMultiplier);
                 break;
-                
             case FeedbackType.BackwardsJump:
-                // Combine backwards push with jump
-                int backJumpSign = playerController.isFacingRight ? -1 : 1;
-                playerRb.linearVelocity = Vector2.zero; // Reset all velocity for maximum effect
-                feedbackForce = new Vector2(backJumpSign * attackerHorizontalForce * forceMultiplier, 
-                                          attackerVerticalForce * forceMultiplier);
-                playerRb.AddForce(feedbackForce, ForceMode2D.Impulse);
-                Debug.Log($"Backwards+Jump feedback applied: Force={feedbackForce}, Multiplier={forceMultiplier}");
+                ApplyBackwardsFeedback(playerRb, forceMultiplier);
+                ApplyJumpFeedback(playerRb, forceMultiplier);
                 break;
         }
 
-        // Stop attack animation immediately
         if (stopAnimationOnHit)
         {
-            Animator playerAnimator = playerController.GetComponent<Animator>();
-            if (playerAnimator != null)
-            {
-                // Force transition to idle state
-                playerAnimator.SetBool("Idle", true);
-                playerAnimator.SetTrigger("Idle");
-                Debug.Log("Attack animation stopped due to hit connect");
-            }
+            ForceIdleAnimation();
         }
     }
 
-    // Helper method to detect if this is a moving attack
-    private bool IsMovingAttack()
+    private void StopAttackerMovement(Rigidbody2D playerRb)
     {
-        // Check if the player has significant velocity (indicating a moving attack)
-        Rigidbody2D playerRb = playerController.GetComponent<Rigidbody2D>();
-        if (playerRb != null)
+        // Hentikan coroutine serangan bergerak (mis. flight Bird)
+        playerController.StopAllCoroutines();
+        BirdController birdController = playerController.GetComponent<BirdController>();
+        if (birdController != null)
         {
-            float speed = playerRb.linearVelocity.magnitude;
-            return speed > 5f; // Threshold for "moving attack"
+            birdController.StopAllCoroutines();
         }
-        return false;
+
+        // Reset gravitasi & rotasi yang mungkin diubah serangan terbang/diagonal
+        if (playerRb.gravityScale != 2.5f)
+        {
+            playerRb.gravityScale = 2.5f;
+        }
+        if (playerController.transform.rotation != Quaternion.identity)
+        {
+            playerController.transform.rotation = Quaternion.identity;
+        }
     }
 
+    private void ApplyBackwardsFeedback(Rigidbody2D playerRb, float forceMultiplier)
+    {
+        int backwardSign = playerController.isFacingRight ? -1 : 1;
+        playerRb.linearVelocity = new Vector2(0f, playerRb.linearVelocity.y);
+        playerRb.AddForce(
+            new Vector2(backwardSign * attackerHorizontalForce * forceMultiplier, 0f),
+            ForceMode2D.Impulse);
+    }
+
+    private void ApplyJumpFeedback(Rigidbody2D playerRb, float forceMultiplier)
+    {
+        playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0f);
+        playerRb.AddForce(
+            new Vector2(0f, attackerVerticalForce * forceMultiplier),
+            ForceMode2D.Impulse);
+    }
+
+    private void ForceIdleAnimation()
+    {
+        Animator playerAnimator = playerController.GetComponent<Animator>();
+        if (playerAnimator != null)
+        {
+            playerAnimator.SetBool("Idle", true);
+            playerAnimator.SetTrigger("Idle");
+        }
+    }
+
+    // Deteksi serangan bergerak: penyerang punya kecepatan signifikan
+    private bool IsMovingAttack(Rigidbody2D playerRb)
+    {
+        return playerRb != null && playerRb.linearVelocity.magnitude > 5f;
+    }
+
+    #endregion
+
+    #region Public API
+
+    // Dipanggil PlayerAttack.PerformAttack() untuk mencatat siapa penyerangnya
     public void Initialize(GameObject player)
     {
         originatingPlayer = player;
     }
+
+    #endregion
 }

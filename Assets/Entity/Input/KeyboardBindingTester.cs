@@ -1,3 +1,8 @@
+// ============================================================
+// KeyboardBindingTester â€” Tester input keyboard (saat ini kosong, hanya mencari
+// RawInputHandler di scene).
+// Dipakai/dihubungkan ke: RawInputHandler (dipanggil FindFirstObjectByType di file ini).
+// ============================================================
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +21,6 @@ public class KeyboardBindingTester : MonoBehaviour
 
     private void Update()
     {
-        // Remove all binding and mapping test code, as it's no longer needed
+        // Hapus semua kode pengujian binding dan mapping, karena tidak lagi diperlukan
     }
 }

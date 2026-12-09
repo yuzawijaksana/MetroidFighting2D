@@ -1,3 +1,9 @@
+// ============================================================
+// OffscreenIndicator — Menampilkan indikator di tepi layar untuk player yang keluar
+// dari view kamera (posisi clamp + rotasi mengarah ke target + sprite preview).
+// Dipakai/dihubungkan ke: GameStarter memanggil UpdateTargets(); target objek bertag "Player",
+// Camera utama, SpriteRenderer player, prefab indikator (child "CharacterPreview").
+// ============================================================
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -77,17 +83,17 @@ public class OffscreenIndicator : MonoBehaviour
 
     private void UpdateIndicator(RectTransform indicatorUI, Transform target, Vector3 screenPosition)
     {
-        // Clamp position to screen edges
+        // Clamp posisi ke tepi layar
         screenPosition.x = Mathf.Clamp(screenPosition.x, edgePadding, Screen.width - edgePadding);
         screenPosition.y = Mathf.Clamp(screenPosition.y, edgePadding, Screen.height - edgePadding);
         indicatorUI.position = screenPosition;
 
-        // Rotate indicator to point toward the target
+        // Rotasikan indikator agar mengarah ke target
         Vector3 direction = (target.position - mainCamera.transform.position).normalized;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         indicatorUI.rotation = Quaternion.Euler(0, 0, angle - 90);
 
-        // Update the character sprite rotation to match the prefab
+        // Perbarui rotasi sprite karakter agar sesuai dengan prefab
         Transform characterPreviewTransform = indicatorUI.Find("CharacterPreview");
         if (characterPreviewTransform != null)
         {
@@ -97,16 +103,16 @@ public class OffscreenIndicator : MonoBehaviour
                 SpriteRenderer targetSpriteRenderer = target.GetComponentInChildren<SpriteRenderer>();
                 if (targetSpriteRenderer != null && targetSpriteRenderer.sprite != null)
                 {
-                    characterPreviewImage.sprite = targetSpriteRenderer.sprite; // Assign the sprite
-                    characterPreviewImage.enabled = true; // Ensure the image is enabled
+                    characterPreviewImage.sprite = targetSpriteRenderer.sprite; // Assign sprite-nya
+                    characterPreviewImage.enabled = true; // Pastikan image aktif
                     bool isFacingRight = target.localScale.x > 0;
-                    characterPreviewImage.rectTransform.localScale = new Vector3(isFacingRight ? 1 : -1, 1, 1); // Flip based on facing direction
-                    characterPreviewImage.rectTransform.rotation = targetSpriteRenderer.transform.rotation; // Match rotation of prefab
+                    characterPreviewImage.rectTransform.localScale = new Vector3(isFacingRight ? 1 : -1, 1, 1); // Balik berdasarkan arah hadap
+                    characterPreviewImage.rectTransform.rotation = targetSpriteRenderer.transform.rotation; // Samakan rotasi dengan prefab
                 }
                 else
                 {
                     Debug.LogWarning($"SpriteRenderer or sprite not found on target {target.name}. Disabling character preview.");
-                    characterPreviewImage.enabled = false; // Disable the image if no sprite is found
+                    characterPreviewImage.enabled = false; // Nonaktifkan image jika tidak ada sprite
                 }
             }
             else

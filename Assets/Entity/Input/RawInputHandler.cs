@@ -1,3 +1,9 @@
+// ============================================================
+// RawInputHandler â€” Jembatan ke RawInputPlugin.dll (Windows Raw Input):
+// registrasi window handle dan pembacaan keyboard per-perangkat.
+// Dipakai/dihubungkan ke: InputManager & KeyboardBindingTester (memanggil
+// GetLastInput di file ini), user32.dll (GetActiveWindow).
+// ============================================================
 using System;
 using System.Runtime.InteropServices;
 using UnityEngine;

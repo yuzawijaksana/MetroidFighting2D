@@ -64,3 +64,6 @@ LightmapSnapshot.asset
 !*.physicMaterial
 !*.controller
 
+
+# Backup file script lama (di luar Assets agar tidak dikompilasi Unity)
+AssetsBackup/

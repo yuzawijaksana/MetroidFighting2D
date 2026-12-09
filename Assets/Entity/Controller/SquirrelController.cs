@@ -1,3 +1,9 @@
+// ============================================================
+// SquirrelController â€” Behavior karakter tupai (ICharacterBehavior): gravity
+// khusus dan serangan light/heavy/air.
+// Dipakai/dihubungkan ke: PlayerAttack (PerformAttack dipanggil dari sana),
+// PlayerController, Animator/Rigidbody2D/BoxCollider2D.
+// ============================================================
 using UnityEngine;
 using System.Collections.Generic;
 using System;
@@ -13,7 +19,7 @@ public class SquirrelController : MonoBehaviour, ICharacterBehavior
     private PlayerController playerController;
 
     [Header("Squirrel Settings")]
-    [SerializeField] private float squirrelGravityReset = 2.5f; // Gravity scale for the squirrel
+    [SerializeField] private float squirrelGravityReset = 2.5f; // Skala gravitasi untuk tupai
 
     [Header("Squirrel Collider Settings")]
     [SerializeField] private float wallSlideShrinkX = 1.0f;
@@ -54,7 +60,8 @@ public class SquirrelController : MonoBehaviour, ICharacterBehavior
             { PlayerAttack.AttackType.SideHeavy, HandleSideHeavyAttack },
             { PlayerAttack.AttackType.DownHeavy, HandleDownHeavyAttack },
             { PlayerAttack.AttackType.Recovery, HandleRecoveryAttack },
-            { PlayerAttack.AttackType.GroundPound, HandleGroundPoundAttack }
+            { PlayerAttack.AttackType.GroundPound, HandleGroundPoundAttack },
+            { PlayerAttack.AttackType.SprintAttack, HandleSprintAttack }
         };
     }
 
@@ -97,56 +104,81 @@ public class SquirrelController : MonoBehaviour, ICharacterBehavior
 
     private void HandleNeutralLightAttack()
     {
-        // Blank handler for Neutral Light Attack
+        // Handler kosong untuk Neutral Light Attack
     }
 
     private void HandleSideLightAttack()
     {
-        // Blank handler for Side Light Attack
+        // Handler kosong untuk Side Light Attack
     }
 
     private void HandleDownLightAttack()
     {
-        // Blank handler for Down Light Attack
+        // Handler kosong untuk Down Light Attack
     }
 
     private void HandleNeutralAirAttack()
     {
-        // Blank handler for Neutral Air Attack
+        // Handler kosong untuk Neutral Air Attack
     }
 
     private void HandleSideAirAttack()
     {
-        // Blank handler for Side Air Attack
+        // Handler kosong untuk Side Air Attack
     }
 
     private void HandleDownAirAttack()
     {
-        // Blank handler for Down Air Attack
+        // Handler kosong untuk Down Air Attack
     }
 
     private void HandleNeutralHeavyAttack()
     {
-        // Blank handler for Neutral Heavy Attack
+        // Handler kosong untuk Neutral Heavy Attack
     }
 
     private void HandleSideHeavyAttack()
     {
-        // Blank handler for Side Heavy Attack
+        // Handler kosong untuk Side Heavy Attack
     }
 
     private void HandleDownHeavyAttack()
     {
-        // Blank handler for Down Heavy Attack
+        // Handler kosong untuk Down Heavy Attack
     }
 
     private void HandleRecoveryAttack()
     {
-        // Blank handler for Recovery Attack
+        // Handler kosong untuk Recovery Attack
     }
 
     private void HandleGroundPoundAttack()
     {
-        // Blank handler for Ground Pound Attack
+        // Handler kosong untuk Ground Pound Attack
+    }
+
+    private void HandleSprintAttack()
+    {
+        // Sprint attack: lunge cepat ke depan sambil animasi serangan
+        Debug.Log("Performing Sprint Attack");
+        anim.SetTrigger("SprintAttack");
+        StartCoroutine(SprintLunge(0.4f));
+    }
+
+    private IEnumerator SprintLunge(float duration)
+    {
+        float sign = playerController != null && !playerController.isFacingRight ? -1f : 1f;
+        float originalGravity = rb.gravityScale;
+        rb.gravityScale = 0;
+        float elapsedTime = 0f;
+        while (elapsedTime < duration)
+        {
+            // Jaga momentum sprint selama animasi sprint attack
+            rb.linearVelocity = new Vector2(sign * 10f, 0);
+            elapsedTime += Time.deltaTime;
+            yield return null;
+        }
+        rb.gravityScale = originalGravity;
+        anim.SetBool("Idle", true);
     }
 }

@@ -1,3 +1,8 @@
+// ============================================================
+// GroundClipFixer — Trigger collider yang mendorong player ke atas bila menembus
+// permukaan tanah (mencegah clipping ke dalam ground).
+// Dipakai/dihubungkan ke: Rigidbody2D & Collider2D objek bertag "Player".
+// ============================================================
 using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]

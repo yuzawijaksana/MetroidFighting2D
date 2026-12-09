@@ -1,13 +1,19 @@
+// ============================================================
+// BearController â€” Behavior karakter beruang (ICharacterBehavior): serangan
+// light/air dan mekanik "flop" (lunge ke target lalu menyerang saat mendarat).
+// Dipakai/dihubungkan ke: PlayerAttack (PerformAttack dipanggil dari sana),
+// PlayerController, CharacterAnimationController, Damageable, Animator/Rigidbody2D/BoxCollider2D.
+// ============================================================
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Bear-specific behavior. Unlike the bird, the bear never flies straight:
-// SideLight and SideAir are only flop starters. They lunge the bear toward the
-// nearest target, and the real attack (playerBear_flop) comes out the moment
-// the bear touches the ground - so a side light performed off a cliff flops on
-// landing below. All animator switching is done directly with anim.Play so it
-// never depends on trigger transitions in the controller.
+// Behavior spesifik beruang. Berbeda dengan burung, beruang tidak pernah terbang lurus:
+// SideLight dan SideAir hanyalah pemulai flop. Keduanya meluncurkan beruang ke arah
+// target terdekat, dan serangan sebenarnya (playerBear_flop) keluar tepat saat
+// beruang menyentuh tanah - jadi side light yang dilakukan dari tepi jurang akan
+// flop saat mendarat di bawah. Semua pergantian animator dilakukan langsung dengan
+// anim.Play sehingga tidak pernah bergantung pada transisi trigger di controller.
 public class BearController : MonoBehaviour, ICharacterBehavior
 {
     private BoxCollider2D boxCollider;
@@ -26,23 +32,23 @@ public class BearController : MonoBehaviour, ICharacterBehavior
     [SerializeField] private float jumpShrinkY = 1f;
 
     [Header("Flop Attack Settings")]
-    [SerializeField, Tooltip("Horizontal push speed while flopping toward the target.")]
+    [SerializeField, Tooltip("Kecepatan dorongan horizontal saat flop menuju target.")]
     private float flopLungeSpeed = 9f;
-    [SerializeField, Tooltip("Upward force of the diagonal forward hop on side light.")]
+    [SerializeField, Tooltip("Gaya ke atas dari lompatan diagonal maju pada side light.")]
     private float sideLightHopForce = 7f;
-    [SerializeField, Tooltip("How far the bear looks for a target to flop toward.")]
+    [SerializeField, Tooltip("Seberapa jauh beruang mencari target untuk di-flop ke arahnya.")]
     private float enemySearchRadius = 6f;
-    [SerializeField, Tooltip("Layers considered when homing the flop toward a target.")]
+    [SerializeField, Tooltip("Layer yang dipertimbangkan saat mengarahkan flop ke target.")]
     private LayerMask enemyLayers = ~0;
 
     private Dictionary<PlayerAttack.AttackType, Action> attackBehaviors;
 
-    // Flop state: set when a starter starts, cleared when the flop comes out.
+    // Status flop: diatur saat pemulai dimulai, dihapus saat flop keluar.
     private bool flopQueued;
     private bool flopLeftGround;
     private int flopLungeDirection = 1;
 
-    // Timer for attacks that end by themselves (flop, neutral light/air).
+    // Timer untuk serangan yang berakhir dengan sendirinya (flop, neutral light/air).
     private float attackReturnTimer;
     private string currentAttackState;
 
@@ -82,7 +88,8 @@ public class BearController : MonoBehaviour, ICharacterBehavior
             { PlayerAttack.AttackType.SideHeavy, () => { } },
             { PlayerAttack.AttackType.DownHeavy, () => { } },
             { PlayerAttack.AttackType.Recovery, () => { } },
-            { PlayerAttack.AttackType.GroundPound, () => { } }
+            { PlayerAttack.AttackType.GroundPound, () => { } },
+            { PlayerAttack.AttackType.SprintAttack, HandleSprintAttack }
         };
     }
 
@@ -100,7 +107,7 @@ public class BearController : MonoBehaviour, ICharacterBehavior
 
     private void HandleSideLightAttack()
     {
-        // Side light hops diagonally forward first; the flop comes out on landing.
+        // Side light melompat diagonal maju dulu; flop keluar saat mendarat.
         StartFlopStarter("playerBear_sideLight", sideLightHopForce);
     }
 
@@ -114,7 +121,7 @@ public class BearController : MonoBehaviour, ICharacterBehavior
         flopLungeDirection = FindFlopDirection();
         FaceFlopDirection(flopLungeDirection);
 
-        // Only the starter animation plays here; the flop waits for ground contact.
+        // Hanya animasi pemulai yang dimainkan di sini; flop menunggu kontak dengan tanah.
         anim.Play(starterState, 0, 0f);
         currentAttackState = starterState;
 
@@ -133,7 +140,7 @@ public class BearController : MonoBehaviour, ICharacterBehavior
         PlayTimedAttack("playerBear_neutralAir");
     }
 
-    // Plays an attack animation once and returns to idle when it finishes.
+    // Memainkan animasi serangan sekali lalu kembali ke idle saat selesai.
     private void PlayTimedAttack(string stateName)
     {
         anim.Play(stateName, 0, 0f);
@@ -142,16 +149,24 @@ public class BearController : MonoBehaviour, ICharacterBehavior
         attackReturnTimer = length > 0f ? length : 0.5f;
     }
 
+    // Sprint attack: tackle maju sambil jaga momentum sprint (bear = tumbukan berat).
+    private void HandleSprintAttack()
+    {
+        PlayTimedAttack("playerBear_sprintAttack");
+        float sign = playerController != null && !playerController.isFacingRight ? -1f : 1f;
+        rb.linearVelocity = new Vector2(sign * 10f, rb.linearVelocity.y);
+    }
+
     private void Update()
     {
-        // Getting hit interrupts any ongoing attack commitment.
+        // Terkena hit menginterupsi komitmen serangan yang sedang berjalan.
         if (selfDamageable != null && selfDamageable.IsLockedByKnockback)
         {
             CancelAttack();
             return;
         }
 
-        // The flop comes out once the bear has been airborne and touches the ground.
+        // Flop keluar begitu beruang sempat berada di udara lalu menyentuh tanah.
         if (flopQueued)
         {
             bool grounded = playerController != null && playerController.Grounded();
@@ -163,7 +178,7 @@ public class BearController : MonoBehaviour, ICharacterBehavior
             return;
         }
 
-        // Return to idle once a self-timed attack finishes.
+        // Kembali ke idle begitu serangan berwaktu sendiri selesai.
         if (currentAttackState != null)
         {
             attackReturnTimer -= Time.deltaTime;
@@ -180,15 +195,15 @@ public class BearController : MonoBehaviour, ICharacterBehavior
         if (!flopQueued) return;
         if (selfDamageable != null && selfDamageable.IsLockedByKnockback) return;
 
-        // Keep pushing the bear toward the flop spot while it slides or falls.
-        // Gravity is untouched so the bear still drops off ledges and lands the flop below.
+        // Terus dorong beruang menuju titik flop saat meluncur atau jatuh.
+        // Gravitasi tidak diubah agar beruang tetap turun dari tepian dan mendaratkan flop di bawah.
         rb.linearVelocity = new Vector2(flopLungeDirection * flopLungeSpeed, rb.linearVelocity.y);
     }
 
     private void TriggerFlop()
     {
         flopQueued = false;
-        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y); // Slam to a stop on impact
+        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y); // Berhenti mendadak saat kena dampak
 
         anim.Play("playerBear_flop", 0, 0f);
         currentAttackState = "playerBear_flop";
@@ -203,7 +218,7 @@ public class BearController : MonoBehaviour, ICharacterBehavior
         flopLeftGround = false;
         currentAttackState = null;
 
-        // Jump out of the attack-tagged state so the input lock can release.
+        // Keluar dari state ber-tag serangan agar kunci input bisa dibuka.
         anim.Play(IdleState, 0, 0f);
     }
 
