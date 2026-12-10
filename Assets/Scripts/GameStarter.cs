@@ -3,7 +3,7 @@
 // atur HUD (CharacterIngameGridUI), target kamera, countdown, dan layar kemenangan.
 // Dipakai/dihubungkan ke: CharacterSelection (SetSelectedData/CharacterCard),
 // PlayerController, Damageable, CharacterIngameGridUI/CellUI, TargetGroupManager,
-// OffscreenIndicator, VictoryScreenUI, CinemachineCamera/Confiner2D.
+// OffscreenIndicator, VictoryScreenUI, SimpleFightCamera (kamera custom).
 // Dipanggil juga oleh DeadzoneHandler (OnPlayerDeath).
 // ============================================================
 using System.Collections;
@@ -33,9 +33,7 @@ public class GameStarter : MonoBehaviour
     public Slider loadingSlider; // Progress bar loading
     public TMP_Text loadingText; // Teks status loading
     [SerializeField] private float loadingScreenDuration = 5f; // Berapa lama loading screen tampil sebelum match dimulai
-    [SerializeField] private CinemachineCamera gameplayVirtualCamera; // Kamera follow aktif yang mengatur ukuran tampilan
-    [SerializeField] private CinemachineGroupFraming gameplayFraming; // Komponen framing aktual yang dipakai oleh virtual camera saat ini
-    [SerializeField] private Camera gameplayCamera; // Referensi kamera fallback
+    [SerializeField] private Camera gameplayCamera; // Kamera gameplay (opsional — SimpleFightCamera auto-detect Camera.main)
     public Image player1Portrait; // Gambar portrait P1 di HUD
     public Image player2Portrait; // Gambar portrait P2 di HUD
     public TMP_Text player1NameText; // Teks nama P1 di HUD
@@ -68,72 +66,55 @@ public class GameStarter : MonoBehaviour
         return spawnedPlayers.IndexOf(playerObj);
     }
 
-    [Header("Camera Modes")]
-    [SerializeField] private float fixedCameraSize = 4f;
-    [SerializeField] private float defaultCameraSize = 6f;
-    [SerializeField] private float actionCameraSize = 5f;
-
-    private enum CameraMode
+    // Daftar pemain yang sedang di-spawn (dipakai FallMapSwitcher untuk teleport saat ganti map).
+    public List<GameObject> GetSpawnedPlayers()
     {
-        Fixed,
-        Default,
-        Action
+        return spawnedPlayers;
     }
 
-    private CameraMode currentCameraMode = CameraMode.Default;
-    private bool forceMatchCameraView = false;
+    // Terapkan camera bounds baru ke kamera (dipakai saat ganti map).
+    public void ApplyCameraBounds(Collider2D newBounds)
+    {
+        if (newBounds == null)
+        {
+            Debug.LogWarning("GameStarter: Camera bounds baru kosong.");
+            return;
+        }
+
+        cameraBounds = newBounds;
+
+        // Kamera custom (SimpleFightCamera) — clamp manual tanpa Cinemachine
+        var fightCam = FindFirstObjectByType<SimpleFightCamera>();
+        if (fightCam != null) fightCam.SetBounds(newBounds);
+
+        // Confiner lama (opsional, kalau masih ada di scene)
+        if (cinemachineConfiner != null)
+        {
+            cinemachineConfiner.BoundingShape2D = newBounds;
+            cinemachineConfiner.InvalidateBoundingShapeCache();
+        }
+
+        Debug.Log($"GameStarter: Camera bounds diganti ke {newBounds.name}");
+    }
+
+    [Header("Camera Configuration")]
+    [SerializeField, Tooltip("Zoom awal kamera gameplay (framing otomatis menyesuaikan setelahnya).")]
+    private float gameplayCameraSize = 4f;
 
     private void Awake()
     {
         Instance = this;
-        ResolveGameplayCameraReferences();
-        SetGameplayCameraMode(false);
-    }
-
-    private void Start()
-    {
-        ResolveGameplayCameraReferences();
-        SetGameplayCameraMode(false);
-    }
-
-    private void ResolveGameplayCameraReferences()
-    {
-        if (gameplayCamera == null)
-            gameplayCamera = Camera.main;
-
-        if (gameplayVirtualCamera == null)
-        {
-            var foundCamera = GameObject.Find("CinemachineCamera");
-            if (foundCamera != null)
-                gameplayVirtualCamera = foundCamera.GetComponent<CinemachineCamera>();
-        }
-
-        if (gameplayVirtualCamera == null && gameplayCamera != null)
-            gameplayVirtualCamera = gameplayCamera.GetComponent<CinemachineCamera>();
-
-        if (gameplayVirtualCamera == null)
-            gameplayVirtualCamera = FindFirstObjectByType<CinemachineCamera>();
-
-        if (gameplayVirtualCamera != null && gameplayFraming == null)
-            gameplayFraming = gameplayVirtualCamera.GetComponent<CinemachineGroupFraming>();
-
-        if (gameplayVirtualCamera == null)
-            Debug.LogWarning("GameStarter: Could not find the active Cinemachine camera. Assign CinemachineCamera manually in GameStarter.");
     }
 
     private void Update()
     {
-        if (forceMatchCameraView)
-        {
-            ForceCameraToActionView();
-        }
-
         if (Keyboard.current == null)
             return;
 
         if (Keyboard.current.cKey.wasPressedThisFrame)
         {
-            CycleCameraMode();
+            // Ulang setup bounds kamera (test cepat) — zoom/framing ditangani SimpleFightCamera
+            ApplyCameraBounds(cameraBounds);
         }
     }
 
@@ -166,9 +147,6 @@ public class GameStarter : MonoBehaviour
         LinkPlayersToUI(); // Hubungkan player ke sel UI masing-masing
         UpdateTargetGroup(); // Panggil metode yang dapat digunakan ulang
         UpdateSelectedPlayerVisuals();
-        SetGameplayCameraMode(true);
-        forceMatchCameraView = true;
-        ForceCameraToActionView();
         StartCountdownAndEnableControls();
 
         ShowLoading(false, 1f, "Fight!");
@@ -226,106 +204,25 @@ public class GameStarter : MonoBehaviour
         {
             mapObject.SetActive(true);
         }
-        
-        // Set camera bounds
-        if (cinemachineConfiner != null && cameraBounds != null)
+
+        // Ambil bounds dari FallMapSwitcher (source of truth: Maps list di PVP)
+        var switcher = FindFirstObjectByType<FallMapSwitcher>();
+        Collider2D activeBounds = switcher != null ? switcher.GetActiveCameraBounds() : null;
+
+        // Fallback: pakai slot cameraBounds lama di GameStarter
+        if (activeBounds == null) activeBounds = cameraBounds;
+
+        if (activeBounds != null)
         {
-            cinemachineConfiner.BoundingShape2D = cameraBounds;
-            cinemachineConfiner.InvalidateBoundingShapeCache();
-            Debug.Log($"GameStarter: Camera bounds set to {cameraBounds.name}");
+            ApplyCameraBounds(activeBounds);
         }
-        else if (cameraBounds == null)
+        else
         {
-            Debug.LogWarning("GameStarter: Camera bounds not assigned.");
-        }
-        else if (cinemachineConfiner == null)
-        {
-            Debug.LogWarning("GameStarter: Cinemachine Confiner not assigned.");
-        }
-
-        ApplyCameraMode();
-    }
-
-    private void CycleCameraMode()
-    {
-        currentCameraMode = (CameraMode)(((int)currentCameraMode + 1) % 3);
-        ApplyCameraMode();
-    }
-
-    private void ApplyCameraMode()
-    {
-        ResolveGameplayCameraReferences();
-
-        float cameraSize = currentCameraMode switch
-        {
-            CameraMode.Fixed => fixedCameraSize,
-            CameraMode.Action => actionCameraSize,
-            _ => defaultCameraSize
-        };
-
-        if (gameplayVirtualCamera != null)
-        {
-            var lens = gameplayVirtualCamera.Lens;
-            lens.OrthographicSize = cameraSize;
-            gameplayVirtualCamera.Lens = lens;
+            Debug.LogWarning("GameStarter: Camera bounds tidak ditemukan (baik dari FallMapSwitcher maupun slot lama).");
         }
 
-        if (gameplayCamera != null)
-        {
-            gameplayCamera.orthographicSize = cameraSize;
-        }
-
-        if (gameplayFraming != null)
-        {
-            gameplayFraming.FramingSize = cameraSize;
-        }
-
-        Debug.Log($"GameStarter: Camera mode set to {currentCameraMode} ({cameraSize}) | virtual={gameplayVirtualCamera?.name} | framing={gameplayFraming?.FramingSize}");
-    }
-
-    private void ForceCameraToActionView()
-    {
-        ResolveGameplayCameraReferences();
-        currentCameraMode = CameraMode.Action;
-        SetGameplayCameraMode(true);
-
-        if (gameplayVirtualCamera != null)
-        {
-            var lens = gameplayVirtualCamera.Lens;
-            lens.OrthographicSize = 4f;
-            gameplayVirtualCamera.Lens = lens;
-        }
-
-        if (gameplayCamera != null)
-        {
-            gameplayCamera.orthographicSize = 4f;
-        }
-
-        if (gameplayFraming != null)
-        {
-            gameplayFraming.FramingSize = 4f;
-        }
-
-        Debug.Log("GameStarter: Forced gameplay camera zoom to 4 for match start.");
-    }
-
-    private void SetGameplayCameraMode(bool isGameplayCamera)
-    {
-        ResolveGameplayCameraReferences();
-
-        if (gameplayFraming != null)
-        {
-            gameplayFraming.enabled = !isGameplayCamera;
-        }
-
-        if (gameplayVirtualCamera != null)
-        {
-            var lens = gameplayVirtualCamera.Lens;
-            lens.OrthographicSize = isGameplayCamera ? 4f : 10f;
-            gameplayVirtualCamera.Lens = lens;
-        }
-
-        Debug.Log($"GameStarter: Gameplay camera mode = {isGameplayCamera}");
+        // Kamera custom (SimpleFightCamera) menangani zoom/framing sendiri.
+        // Konflik Cinemachine tidak ada lagi karena sudah dihapus dari scene.
     }
 
     private void InitializeSpawnPositions()
@@ -644,6 +541,10 @@ public class GameStarter : MonoBehaviour
     }
 
     // ===== Hasil binding device dari ControlBindCanvas =====
+
+    // Expose spawn standar (dipakai FallMapSwitcher sebagai spawn default saat ganti map)
+    public Vector3 Player1SpawnPosition => player1SpawnPosition;
+    public Vector3 Player2SpawnPosition => player2SpawnPosition;
 
     // Binding device per pemain: gamepadId >= 0 = pakai gamepad itu; -1 = keyboard.
     // keyboardSlot hanya relevan saat gamepadId = -1: 0 = WASD/Space, 1 = Arrow/Numpad0.

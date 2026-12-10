@@ -1,6 +1,6 @@
-// ============================================================
-// Damageable â€” Komponen HP/kerusakan: menerima damage & knockback,
-// i-frames, contact damage, dan lock gerak saat knockback (IsLockedByKnockback).
+﻿// ============================================================
+// Damageable - Komponen HP/kerusakan PvP: menerima damage & knockback berskala,
+// i-frames kedip hitam, dan lock gerak saat knockback (IsLockedByKnockback).
 // Dipakai/dihubungkan ke: PlayerController (mengambil groundCheckPoint &
 // mengunci movement via IsLockedByKnockback), AttackHitbox & EnemyContactKnockback
 // (memanggil TakeDamage), CharacterIngameCellUI (HUD), Rigidbody2D/Animator.
@@ -20,35 +20,18 @@ public class Damageable : MonoBehaviour
     public CharacterIngameCellUI cellUI;
 
     // ==================== INSPECTOR SETTINGS ====================
-    [Header("═══════════════ GAME MODE ═══════════════")]
-    [Tooltip("TRUE = Mode Cerita (mati saat mencapai nyawa maksimum) | FALSE = Mode PvP (damage tanpa batas)")]
-    [SerializeField] private bool isStoryMode = true;
-    [Tooltip("Pemain mati saat nyawa mencapai nilai ini")]
-    [SerializeField] private float maxHealthThreshold = 300f;
-    [TextArea(2, 3)] [SerializeField] private string storyInfo = "Story Mode:\n• Dies at 300% damage\n• Respawn/Game Over on death";
-    [TextArea(2, 3)] [SerializeField] private string pvpInfo = "PvP Mode:\n• Damage accumulates infinitely\n• No death - eliminated by ring-outs";
-
-    [Header("═══════════════ HEALTH & STATUS ═══════════════")]
+    [Header("â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• HEALTH & STATUS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•")]
     [SerializeField] public float currentHealth;
     [SerializeField] public int maxHearts = 3;
     [SerializeField] private bool useIFrames = true;
     [SerializeField] private float iFrameDuration = 2f; // 2 detik kebal
 
-    [Header("═══════════════ CONTACT DAMAGE ═══════════════")]
-    [Tooltip("Jika true, entitas ini memberi damage ke yang lain saat bersentuhan.")]
-    [SerializeField] private bool dealsContactDamage = true;
-    [Tooltip("Jika true, entitas ini menerima damage dari contact damage entitas lain.")]
-    [SerializeField] public bool receivesContactDamage = true;
-    [SerializeField] private float contactDamage = 5f;
-    [SerializeField] private Vector2 contactKnockback = new Vector2(10f, 10f);
-    [SerializeField] private float damageInterval = 0.5f;
-
-    [Header("═══════════════ GROUND DETECTION ═══════════════")]
+    [Header("â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• GROUND DETECTION â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•")]
     [SerializeField] private Transform groundCheckPoint;
     [SerializeField] private LayerMask whatIsGround;
     [SerializeField] private float groundCheckRadius = 0.2f;
 
-    [Header("═══════════════ KNOCKBACK INTERRUPT ═══════════════")]
+    [Header("â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• KNOCKBACK INTERRUPT â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•")]
     [Tooltip("Berapa lama gerakan dinonaktifkan setelah terkena hit (membiarkan knockback meluncur)")]
     [SerializeField] private float knockbackInterruptDuration = 0.4f;
     public bool IsLockedByKnockback => knockbackInterruptTimer > 0;
@@ -57,11 +40,7 @@ public class Damageable : MonoBehaviour
     private float lastHitTime = -1f;
     private float hitCooldown = 0.05f;
     private float iFrameTimer = 0f;
-    private bool isDead = false;
-    
-    private Dictionary<Damageable, float> damageCooldown = new Dictionary<Damageable, float>();
     private float knockbackInterruptTimer = 0f;
-    private HashSet<Damageable> currentlyCollidingWith = new HashSet<Damageable>(); // Lacak tabrakan saat ini
 
     // ==================== INITIALIZATION ====================
     private void Start()
@@ -99,91 +78,11 @@ public class Damageable : MonoBehaviour
         {
             iFrameTimer -= Time.deltaTime;
         }
-        // Saat i-frame baru berakhir, reset pelacakan tabrakan agar knockback bisa diterapkan lagi
-        else if (iFrameTimer <= 0 && currentlyCollidingWith.Count > 0)
-        {
-            Debug.Log($"[Damageable] I-frames ended, resetting collision tracking for {currentlyCollidingWith.Count} targets");
-            currentlyCollidingWith.Clear();
-        }
-        
+
         // Perbarui timer interupsi knockback
         if (knockbackInterruptTimer > 0)
         {
             knockbackInterruptTimer -= Time.deltaTime;
-        }
-
-        // Metode deteksi cadangan menggunakan physics overlap jika trigger tidak bekerja
-        DetectNearbyDamageable();
-    }
-
-    // Deteksi tabrakan cadangan menggunakan Physics2D
-    private void DetectNearbyDamageable()
-    {
-        if (!dealsContactDamage) return;
-
-        // Ambil SEMUA collider agar kita menjangkau seluruh entitas (badan, kepala, dll.)
-        Collider2D[] myColliders = GetComponents<Collider2D>();
-        if (myColliders.Length == 0) return;
-
-        HashSet<Damageable> stillColliding = new HashSet<Damageable>();
-
-        foreach (var col in myColliders)
-        {
-            if (!col.enabled) continue;
-
-            // Gunakan OverlapBox untuk setiap collider dengan sedikit perluasan
-            Collider2D[] hits = Physics2D.OverlapBoxAll(col.bounds.center, col.bounds.size * 1.1f, 0f);
-
-            foreach (Collider2D hit in hits)
-            {
-                if (hit.transform.IsChildOf(transform)) continue; // Lewati diri sendiri dan anak-anaknya
-
-                Damageable otherDamageable = hit.GetComponent<Damageable>();
-                if (otherDamageable == null) otherDamageable = hit.GetComponentInChildren<Damageable>();
-                if (otherDamageable == null) otherDamageable = hit.GetComponentInParent<Damageable>();
-
-                if (otherDamageable != null && otherDamageable != this)
-                {
-                    // Hanya terapkan contact damage jika karakter LAIN adalah pemain
-                    if (!otherDamageable.receivesContactDamage) continue;
-
-                    stillColliding.Add(otherDamageable);
-
-                    // Periksa cooldown untuk target spesifik ini (dukungan damage berkelanjutan)
-                    if (!damageCooldown.ContainsKey(otherDamageable) || Time.time >= damageCooldown[otherDamageable])
-                    {
-                        // Knockback menjauh dari musuh (relatif terhadap titik tabrakan)
-                        Vector2 knockbackDirection = (hit.transform.position - transform.position).normalized;
-                        
-                        // Pastikan sedikit gaya ke atas untuk tabrakan samping agar bisa mengatasi gesekan
-                        if (Mathf.Abs(knockbackDirection.y) < 0.2f) knockbackDirection.y = 0.2f;
-                        knockbackDirection.Normalize();
-
-                        Vector2 knockbackDir = new Vector2(knockbackDirection.x * contactKnockback.x, contactKnockback.y);
-                        
-                        Debug.Log($"[Damageable] CONTACT: Dealing {contactDamage} damage to {otherDamageable.gameObject.name}. Knockback dir: {knockbackDir}");
-                        
-                        otherDamageable.TakeDamage(contactDamage, knockbackDir, gameObject);
-                        damageCooldown[otherDamageable] = Time.time + damageInterval;
-                    }
-
-                    if (!currentlyCollidingWith.Contains(otherDamageable))
-                    {
-                        currentlyCollidingWith.Add(otherDamageable);
-                    }
-                }
-            }
-        }
-
-        // Bersihkan objek yang tidak lagi kita sentuh
-        var noLongerColliding = new List<Damageable>(currentlyCollidingWith);
-        foreach (var obj in noLongerColliding)
-        {
-            if (!stillColliding.Contains(obj))
-            {
-                currentlyCollidingWith.Remove(obj);
-                Debug.Log($"[Damageable] No longer in contact with {obj.gameObject.name}");
-            }
         }
     }
 
@@ -191,7 +90,6 @@ public class Damageable : MonoBehaviour
     // Menerapkan damage, knockback, dan stun ke objek
     public void TakeDamage(float damage, Vector2 knockback, GameObject attacker)
     {
-        if (isDead) return; // Hanya mode cerita
 
         // Periksa apakah dalam i-frame (kebal)
         if (iFrameTimer > 0)
@@ -206,9 +104,6 @@ public class Damageable : MonoBehaviour
             iFrameTimer = iFrameDuration;
             StopCoroutine(nameof(BlinkBlackCoroutine)); // Hentikan kedip yang sudah ada
             StartCoroutine(BlinkBlackCoroutine(iFrameDuration));
-
-            // Bersihkan pelacakan tabrakan agar knockback bisa diterapkan lagi setelah i-frame berakhir
-            currentlyCollidingWith.Clear();
         }
         
         // Cegah penerapan ganda dalam frame yang sama
@@ -250,25 +145,12 @@ public class Damageable : MonoBehaviour
             // Reset momentum sebelum menerapkan knockback baru
             rb.linearVelocity = Vector2.zero;
             rb.angularVelocity = 0f;
-            
-            Vector2 finalKnockback;
-            
-            if (isStoryMode)
-            {
-                // ==================== MODE CERITA: KNOCKBACK KONSISTEN ====================
-                // Tanpa penskalaan - gunakan knockback dasar apa adanya
-                finalKnockback = knockback;
-                Debug.Log($"[STORY MODE] Applying consistent knockback: {finalKnockback}");
-            }
-            else
-            {
-                // ==================== MODE PVP: KNOCKBACK BERSKALA ====================
-                // Skalakan knockback dengan persentase damage (gaya Smash Bros)
-                float damageMultiplier = 1f + (currentHealth / 100f); // 1x pada 0%, 2x pada 100%, 3x pada 200%, dst.
-                finalKnockback = knockback * damageMultiplier;
-                Debug.Log($"[PVP MODE] Knockback scaled by {damageMultiplier}x (health: {currentHealth}%) = {finalKnockback}");
-            }
-            
+
+            // Knockback berskala gaya Smash Bros: makin tinggi damage, makin jauh terpental
+            float damageMultiplier = 1f + (currentHealth / 100f); // 1x pada 0%, 2x pada 100%, 3x pada 200%, dst.
+            Vector2 finalKnockback = knockback * damageMultiplier;
+            Debug.Log($"Knockback scaled by {damageMultiplier}x (health: {currentHealth}%) = {finalKnockback}");
+
             rb.AddForce(finalKnockback, ForceMode2D.Impulse);
         }
 
@@ -288,71 +170,9 @@ public class Damageable : MonoBehaviour
                 Debug.LogError($"cellUI is null for {gameObject.name}. UI will not update.");
             }
             
-            // ==================== MODE CERITA: CEK KEMATIAN ====================
-            if (isStoryMode && currentHealth >= maxHealthThreshold)
-            {
-                Debug.Log($"[DEATH CHECK] Health {currentHealth} >= Threshold {maxHealthThreshold} - Calling Die()");
-                Die();
-            }
-            else if (isStoryMode)
-            {
-                Debug.Log($"[STORY MODE] Health {currentHealth} < Threshold {maxHealthThreshold} - Still alive");
-            }
-            // ==================== MODE PVP: TANPA KEMATIAN ====================
-            // Di PvP, damage terus bertambah untuk penskalaan knockback
-            // Pemain dieliminasi oleh ring-out, bukan nyawa
+            // Di mode PvP ini, damage terus bertambah untuk penskalaan knockback.
+            // Pemain dieliminasi oleh ring-out (deadzone), bukan oleh nyawa habis.
         }
-    }
-    
-    // ==================== METODE MODE CERITA ====================
-    // Dipanggil saat pemain mati (hanya mode cerita)
-    private void Die()
-    {
-        if (isDead) return;
-        isDead = true;
-        
-        Debug.Log($"[STORY MODE] {gameObject.name} has died! Health: {currentHealth}/{maxHealthThreshold}");
-        
-        // Nonaktifkan kontrol pemain
-        if (playerController != null)
-        {
-            playerController.isControllable = false;
-        }
-        
-        // Picu animasi kematian
-        if (anim != null)
-        {
-            anim.SetTrigger("Death");
-        }
-        
-        // Nonaktifkan GameObject pemain atau hancurkan
-        StartCoroutine(DeathSequence());
-    }
-    
-    private IEnumerator DeathSequence()
-    {
-        // Tunggu animasi kematian atau efek
-        yield return new WaitForSeconds(1f);
-        
-        // Despawn/hancurkan pemain
-        Debug.Log($"{gameObject.name} despawning...");
-        
-        // Opsi 1: Nonaktifkan seluruh pemain
-        transform.parent.gameObject.SetActive(false);
-        
-        // Opsi 2: Hancurkan pemain (uncomment jika ingin menghancurkan sebagai gantinya)
-        // Destroy(transform.parent.gameObject);
-        
-        // Opsi 3: Respawn (kamu bisa mengimplementasikan logika respawn di sini)
-    }
-    
-    // ==================== METODE UTILITAS BERSAMA ====================
-    // Metode publik untuk mengatur mode permainan
-    public void SetStoryMode(bool storyMode)
-    {
-        isStoryMode = storyMode;
-        isDead = false; // Reset status mati saat berganti mode
-        Debug.Log($"Game mode set to: {(isStoryMode ? "Story" : "PvP")} for {gameObject.name}");
     }
 
     // Memeriksa apakah objek menyentuh tanah
@@ -388,7 +208,7 @@ public class Damageable : MonoBehaviour
             Debug.LogWarning($"cellUI is null for {gameObject.name}. Cannot update damage UI.");
         }
 
-        // Perbarui UI melalui grid (untuk hati) — index pemain ditentukan urutan spawn di GameStarter
+        // Perbarui UI melalui grid (untuk hati) â€” index pemain ditentukan urutan spawn di GameStarter
         if (GameStarter.Instance != null && GameStarter.Instance.ingameGridUI != null)
         {
             int playerIndex = GameStarter.Instance.GetPlayerIndex(gameObject);
@@ -450,77 +270,8 @@ public class Damageable : MonoBehaviour
     }
 
     // ==================== SISTEM CONTACT DAMAGE ====================
-    // Tangani tabrakan dengan objek Damageable lain
-    private void OnTriggerEnter2D(Collider2D collision)
-    {
-        Debug.Log($"[Damageable] OnTriggerENTER detected: {collision.gameObject.name}, Tag: {collision.gameObject.tag}");
-    }
-
-    private void OnTriggerStay2D(Collider2D collision)
-    {
-        if (!dealsContactDamage) return;
-
-        Debug.Log($"[Damageable] OnTriggerSTAY detected: {collision.gameObject.name}, Tag: {collision.gameObject.tag}");
-        
-        // Cari Damageable dengan berbagai cara: di objek itu sendiri, anak, atau induk
-        Damageable otherDamageable = collision.GetComponent<Damageable>();
-        Debug.Log($"[Damageable] GetComponent result: {(otherDamageable != null ? otherDamageable.gameObject.name : "NULL")}");
-        
-        if (otherDamageable == null)
-        {
-            otherDamageable = collision.GetComponentInChildren<Damageable>();
-            Debug.Log($"[Damageable] GetComponentInChildren result: {(otherDamageable != null ? otherDamageable.gameObject.name : "NULL")}");
-        }
-        
-        if (otherDamageable == null)
-        {
-            otherDamageable = collision.GetComponentInParent<Damageable>();
-            Debug.Log($"[Damageable] GetComponentInParent result: {(otherDamageable != null ? otherDamageable.gameObject.name : "NULL")}");
-        }
-
-        if (otherDamageable == null)
-        {
-            Debug.Log($"[Damageable] No Damageable found anywhere on {collision.gameObject.name}");
-            return;
-        }
-
-        if (otherDamageable == this)
-        {
-            Debug.Log($"[Damageable] Self-collision ignored");
-            return;
-        }
-
-        if (!otherDamageable.receivesContactDamage) return;
-
-        Debug.Log($"[Damageable] Found other Damageable: {otherDamageable.gameObject.name}");
-
-        // Periksa cooldown untuk target spesifik ini
-        if (!damageCooldown.ContainsKey(otherDamageable) || Time.time >= damageCooldown[otherDamageable])
-        {
-            // Hitung arah knockback menjauh dari karakter lain
-            Vector2 knockbackDirection = (collision.transform.position - transform.position).normalized; // DIPERBAIKI: Sebelumnya menarik pemain ke dalam
-            Vector2 finalKnockback = new Vector2(knockbackDirection.x * contactKnockback.x, contactKnockback.y);
-            
-            Debug.Log($"[Damageable] APPLYING DAMAGE - Calling TakeDamage on {otherDamageable.gameObject.name}");
-            Debug.Log($"[Damageable] Damage: {contactDamage}, Knockback: {finalKnockback}");
-            
-            // Terapkan damage ke karakter lain
-            otherDamageable.TakeDamage(contactDamage, finalKnockback, gameObject);
-            
-            // Atur cooldown
-            damageCooldown[otherDamageable] = Time.time + damageInterval;
-        }
-        else
-        {
-            float timeUntilNextHit = damageCooldown[otherDamageable] - Time.time;
-            Debug.Log($"[Damageable] Still in cooldown with {otherDamageable.gameObject.name} - {timeUntilNextHit:F2}s remaining");
-        }
-    }
-
-    private void OnTriggerExit2D(Collider2D collision)
-    {
-        Debug.Log($"[Damageable] OnTriggerEXIT detected: {collision.gameObject.name}");
-    }
+    // (Dihapus: contact damage badan tidak dipakai lagi di PvP.
+    //  Damage hanya datang dari serangan via AttackHitbox -> TakeDamage.)
 
     // Kedipkan pemain menjadi hitam selama i-frame
     private IEnumerator BlinkBlackCoroutine(float duration)
@@ -551,46 +302,5 @@ public class Damageable : MonoBehaviour
 
         // Kembalikan ke putih murni
         parentRenderer.color = Color.white;
-    }
-
-    // Tangani tabrakan fisik (non-trigger) untuk contact damage
-    private void OnCollisionStay2D(Collision2D collision)
-    {
-        if (!dealsContactDamage) return;
-
-        Damageable otherDamageable = collision.gameObject.GetComponent<Damageable>();
-        if (otherDamageable == null) otherDamageable = collision.gameObject.GetComponentInChildren<Damageable>();
-        if (otherDamageable == null) otherDamageable = collision.gameObject.GetComponentInParent<Damageable>();
-
-        if (otherDamageable != null && otherDamageable != this)
-        {
-            // Hanya terapkan contact damage jika karakter LAIN adalah pemain, bukan musuh
-            if (!otherDamageable.receivesContactDamage) return;
-
-            // Periksa cooldown untuk target spesifik ini
-            if (!damageCooldown.ContainsKey(otherDamageable) || Time.time >= damageCooldown[otherDamageable])
-            {
-                // Hitung arah knockback menjauh dari karakter lain
-                Vector2 knockbackDirection = (collision.transform.position - transform.position).normalized;
-                
-                // Pastikan sedikit gaya ke atas untuk tabrakan samping agar bisa mengatasi gesekan
-                if (Mathf.Abs(knockbackDirection.y) < 0.2f) knockbackDirection.y = 0.2f;
-                knockbackDirection.Normalize();
-
-                Vector2 finalKnockback = new Vector2(knockbackDirection.x * contactKnockback.x, contactKnockback.y);
-                
-                Debug.Log($"[Damageable] COLLISION CONTACT: Dealing {contactDamage} damage to {otherDamageable.gameObject.name}");
-                
-                otherDamageable.TakeDamage(contactDamage, finalKnockback, gameObject);
-                
-                // Atur cooldown
-                damageCooldown[otherDamageable] = Time.time + damageInterval;
-            }
-        }
-    }
-
-    private void OnCollisionEnter2D(Collision2D collision)
-    {
-        OnCollisionStay2D(collision);
     }
 }

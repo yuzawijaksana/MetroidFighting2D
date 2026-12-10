@@ -1,9 +1,9 @@
-// ============================================================
-// AttackHitbox — Hitbox serangan: memberi damage & knockback ke target,
+﻿// ============================================================
+// AttackHitbox â€” Hitbox serangan: memberi damage & knockback ke target,
 // mengatur hitstop dan feedback (mundur/pogo) pada penyerang.
 // Dipakai/dihubungkan ke: Damageable (memanggil TakeDamage), PlayerController
 // (mengatur gerak penyerang saat hit), PlayerAttack (mengaktifkan/memicu
-// hitbox ini via Initialize), GlobalSettings (hitstop — belum tersambung),
+// hitbox ini via Initialize), GlobalSettings (hitstop â€” belum tersambung),
 // Collider2D (trigger).
 // ============================================================
 using System.Collections.Generic;
@@ -31,7 +31,7 @@ public class AttackHitbox : MonoBehaviour
     [System.Serializable]
     public struct KnockbackVector
     {
-        public float x; // Gunakan -1, 0, atau 1 untuk X, dikalikan facingSign
+        public float x; // Gunakan -1, 0, atau 1 untuk X, dikalikan faceDirection
         public float y; // Gunakan -1, 0, atau 1 untuk Y
     }
 
@@ -74,8 +74,6 @@ public class AttackHitbox : MonoBehaviour
 
     #region Internal State
 
-    // CATATAN: playerController tidak pernah di-assign (assignment di Start
-    // dikomentari), sehingga feedback penyerang & facingSign belum berfungsi.
     private PlayerController playerController;
     private bool hitboxActive = true;
     private HashSet<Damageable> hitThisActivation = new HashSet<Damageable>();
@@ -89,6 +87,13 @@ public class AttackHitbox : MonoBehaviour
         if (hitboxCollider == null)
         {
             Debug.LogError("AttackHitbox membutuhkan Collider2D.");
+        }
+
+        // PlayerController = pemilik serangan ini (parent hierarchy: Player/Hitbox)
+        playerController = GetComponentInParent<PlayerController>();
+        if (playerController == null)
+        {
+            Debug.LogWarning($"[AttackHitbox] '{gameObject.name}' tidak menemukan PlayerController di parent â€” arah knockback & feedback penyerang tidak akan berfungsi.");
         }
     }
 
@@ -165,8 +170,8 @@ public class AttackHitbox : MonoBehaviour
         else
         {
             // Arah fixed, dikalikan arah hadap penyerang
-            int facingSign = (playerController != null && playerController.isFacingRight) ? 1 : -1;
-            knockbackDir = new Vector2(knockback.x * facingSign, knockback.y).normalized;
+            int faceDirection = (playerController != null && playerController.isFacingRight) ? 1 : -1;
+            knockbackDir = new Vector2(knockback.x * faceDirection, knockback.y).normalized;
         }
 
         // Formula ala Smash: makin rendah HP target, makin jauh terpental
