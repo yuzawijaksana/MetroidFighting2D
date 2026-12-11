@@ -28,6 +28,24 @@ public class VictoryScreenUI : MonoBehaviour
         {
             OnCharacterSelect();
         }
+        // Mundur ke Main Menu dengan Escape
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            BackToMainMenu();
+        }
+    }
+
+    // Esc -> langsung ke Main Menu (lewat panel MainMenu milik CharacterSelection)
+    public void BackToMainMenu()
+    {
+        GameObject menuPanel = null;
+        var cs = FindFirstObjectByType<CharacterSelection>(FindObjectsInactive.Include);
+        if (cs != null) menuPanel = cs.mainMenuPanel;
+
+        if (GameStarter.Instance != null) GameStarter.Instance.DeactivateAllMaps();
+        gameObject.SetActive(false);
+        if (menuPanel != null) menuPanel.SetActive(true);
+        else Debug.LogWarning("[VictoryScreenUI] MainMenu panel tidak ditemukan.");
     }
 
     // Tampilkan nama dan artwork pemenang

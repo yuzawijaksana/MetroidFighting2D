@@ -1,17 +1,21 @@
 // ============================================================
-// OffscreenIndicator — Menampilkan indikator di tepi layar untuk player yang keluar
-// dari view kamera (posisi clamp + rotasi mengarah ke target + sprite preview).
+// PlayerIndicator — Indikator per player dengan 2 mode:
+// 1. ONSCREEN: player terlihat di layar → marker di atas kepala player
+//    (mengikuti posisi player, tanpa rotasi).
+// 2. OFFSCREEN: player keluar view kamera → indikator di tepi layar
+//    (posisi clamp + rotasi 8 arah + sprite preview), logika lama.
 // Dipakai/dihubungkan ke: GameStarter memanggil UpdateTargets(); target objek bertag "Player",
-// Camera utama, SpriteRenderer player, prefab indikator (child "CharacterPreview").
+// Camera utama, SpriteRenderer player, prefab indikator (child "CharacterPreview"),
+// prefab onscreen (opsional; fallback = prefab offscreen tanpa rotasi).
 // ============================================================
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class OffscreenIndicator : MonoBehaviour
+public class PlayerIndicator : MonoBehaviour
 {
-    [Header("Indicator Settings")]
+    [Header("Offscreen (tepi layar)")]
     public RectTransform indicatorPrefab;
     public string playerTag = "Player";
     public Camera mainCamera;
@@ -25,7 +29,16 @@ public class OffscreenIndicator : MonoBehaviour
     [Range(0f, 1f)]
     public float diagonalThresholdFraction = 0.15f;
 
-    private List<RectTransform> indicators = new List<RectTransform>();
+    [Header("Onscreen (di atas player)")]
+    [Tooltip("Prefab marker on-screen PER PLAYER — index 0 = P1, index 1 = P2, dst. " +
+             "Entry kosong / list kurang = fallback ke prefab offscreen tanpa rotasi.")]
+    [SerializeField] private List<RectTransform> onscreenPrefabs = new List<RectTransform>();
+    [Tooltip("Tinggi marker dari pivot player, sebagai fraksi tinggi layar (0.1 = 10% tinggi layar).")]
+    [Range(0.02f, 0.3f)]
+    [SerializeField] private float onscreenHeightFraction = 0.1f;
+
+    private List<RectTransform> indicators = new List<RectTransform>();         // versi tepi layar
+    private List<RectTransform> onscreenIndicators = new List<RectTransform>();  // versi di atas player
     private Transform[] targets;
 
     private void Start()
@@ -41,21 +54,31 @@ public class OffscreenIndicator : MonoBehaviour
         {
             Transform target = targets[i];
             RectTransform indicatorUI = indicators[i];
+            RectTransform onscreenUI = onscreenIndicators[i];
 
             if (target == null)
             {
-                indicatorUI.gameObject.SetActive(false);
+                if (indicatorUI != null) indicatorUI.gameObject.SetActive(false);
+                if (onscreenUI != null) onscreenUI.gameObject.SetActive(false);
                 continue;
             }
 
             Vector3 screenPosition = mainCamera.WorldToScreenPoint(target.position);
-            bool isOffscreen = screenPosition.x < 0 || screenPosition.x > Screen.width || screenPosition.y < 0 || screenPosition.y > Screen.height;
+            // Di belakang kamera (z < 0) = dianggap offscreen juga
+            bool isOffscreen = screenPosition.z < 0f
+                || screenPosition.x < 0 || screenPosition.x > Screen.width
+                || screenPosition.y < 0 || screenPosition.y > Screen.height;
 
-            indicatorUI.gameObject.SetActive(isOffscreen);
+            if (indicatorUI != null) indicatorUI.gameObject.SetActive(isOffscreen);
+            if (onscreenUI != null) onscreenUI.gameObject.SetActive(!isOffscreen);
 
             if (isOffscreen)
             {
-                UpdateIndicator(indicatorUI, target, screenPosition);
+                UpdateEdgeIndicator(indicatorUI, target, screenPosition);
+            }
+            else if (onscreenUI != null)
+            {
+                UpdateOnscreenIndicator(onscreenUI, screenPosition);
             }
         }
     }
@@ -64,11 +87,36 @@ public class OffscreenIndicator : MonoBehaviour
     {
         ClearIndicators();
         targets = FindTargets(playerTag).ToArray();
-        foreach (Transform target in targets)
+        for (int i = 0; i < targets.Length; i++)
         {
             indicators.Add(Instantiate(indicatorPrefab, transform));
+            // Marker onscreen per player: index 0 = P1, 1 = P2, dst.
+            // Kalau slot player ini kosong, fallback ke prefab offscreen (dipakai tanpa rotasi)
+            RectTransform source = (i < onscreenPrefabs.Count && onscreenPrefabs[i] != null)
+                ? onscreenPrefabs[i]
+                : indicatorPrefab;
+            onscreenIndicators.Add(Instantiate(source, transform));
+            SetPlayerLabel(indicators[i], i + 1);
+            SetPlayerLabel(onscreenIndicators[i], i + 1);
         }
-        Debug.Log($"Offscreen indicators updated with {targets.Length} targets.");
+        Debug.Log($"Player indicators updated with {targets.Length} targets.");
+    }
+
+    // Tulis label "P1"/"P2" di child "Label" kalau ada (TMP atau Text lama)
+    private void SetPlayerLabel(RectTransform indicator, int playerNumber)
+    {
+        if (indicator == null) return;
+        var labelTransform = indicator.Find("Label");
+        if (labelTransform == null) return;
+
+        var tmp = labelTransform.GetComponent<TMPro.TMP_Text>();
+        if (tmp != null)
+        {
+            tmp.text = $"P{playerNumber}";
+            return;
+        }
+        var legacy = labelTransform.GetComponent<Text>();
+        if (legacy != null) legacy.text = $"P{playerNumber}";
     }
 
     private void ClearIndicators()
@@ -79,6 +127,12 @@ public class OffscreenIndicator : MonoBehaviour
                 Destroy(indicator.gameObject);
         }
         indicators.Clear();
+        foreach (var indicator in onscreenIndicators)
+        {
+            if (indicator != null)
+                Destroy(indicator.gameObject);
+        }
+        onscreenIndicators.Clear();
     }
 
     private IEnumerable<Transform> FindTargets(string tag)
@@ -89,8 +143,19 @@ public class OffscreenIndicator : MonoBehaviour
         }
     }
 
-    private void UpdateIndicator(RectTransform indicatorUI, Transform target, Vector3 screenPosition)
+    // ===== ONSCREEN: marker mengikuti player di atas kepalanya (tanpa rotasi) =====
+    private void UpdateOnscreenIndicator(RectTransform onscreenUI, Vector3 screenPosition)
     {
+        float offsetY = Screen.height * onscreenHeightFraction;
+        onscreenUI.position = screenPosition + new Vector3(0f, offsetY, 0f);
+        onscreenUI.rotation = Quaternion.identity; // Selalu tegak, beda dengan arrow tepi layar
+    }
+
+    // ===== OFFSCREEN: indikator di tepi layar (logika lama) =====
+    private void UpdateEdgeIndicator(RectTransform indicatorUI, Transform target, Vector3 screenPosition)
+    {
+        if (indicatorUI == null) return;
+
         // Simpan posisi asli sebelum di-clamp (untuk menentukan sisi keluar yang dominan)
         Vector3 originalPos = screenPosition;
 

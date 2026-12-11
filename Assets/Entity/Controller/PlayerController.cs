@@ -242,21 +242,9 @@ public class PlayerController : MonoBehaviour
         Debug.Log($"[PlayerController] {gameObject.name} memakai {gamepad.displayName} (#{deviceId}).");
     }
 
-    #region Join (Press To Start)
+    #region Binding Device
 
-    private bool gamepadPaired = false;
-    private bool hasJoined = false; // Keyboard: pemain sudah tekan tombolnya sendiri
-
-    // Cek apakah pemain menekan tombol dari set-nya sendiri (terfilter oleh bindingMask scheme).
-    private bool WasAnyOwnKeyPressed()
-    {
-        return controls.Player.Movement.WasPerformedThisFrame() ||
-               controls.Player.Jump.WasPressedThisFrame() ||
-               controls.Player.Attack.WasPressedThisFrame() ||
-               controls.Player.SpecialAttack.WasPressedThisFrame() ||
-               controls.Player.Dash.WasPressedThisFrame() ||
-               controls.Player.Interact.WasPressedThisFrame();
-    }
+    private bool gamepadPaired = false; // true jika pemain pakai gamepad (via BindGamepadDevice)
 
     #endregion
 
@@ -265,18 +253,6 @@ public class PlayerController : MonoBehaviour
         if (!isControllable) return;
         if (controlScheme == ControlScheme.None && !gamepadPaired) return; // Pemain gamepak: scheme None tapi gamepad ter-bind
         if (damageable != null && damageable.IsLockedByKnockback) return; // Fisika bekerja saat knockback
-
-        // Join: sebelum pemain menekan tombol miliknya sendiri, tahan semua input
-        if (!hasJoined && !gamepadPaired)
-        {
-            if (WasAnyOwnKeyPressed())
-            {
-                hasJoined = true;
-                Debug.Log($"[PlayerController] {gameObject.name} bergabung (keyboard {(int)controlScheme}).");
-            }
-            return;
-        }
-        // Catatan: gamepad yang belum pair tetap bisa join lewat pengecekan di WaitForGamepadButton()
 
         UpdateInputBuffers();
 

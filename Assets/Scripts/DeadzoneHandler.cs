@@ -1,11 +1,11 @@
-// ============================================================
-// DeadzoneHandler — Zona di luar arena (trigger). Dua mode:
-// 1. Switch Map On Fall (dicentang): pemain jatuh -> pindah ke map berikutnya
-//    via FallMapSwitcher (fallback: teleport lokal jika FallMapSwitcher tidak ada).
+﻿// ============================================================
+// DeadzoneHandler â€” Zona di luar arena (trigger). Dua mode:
+// 1. Switch Map On Fall (dicentang): pemain jatuh -> pindah ke variant berikutnya
+//    via GameStarter.SwitchToNextVariant (fallback: teleport lokal).
 // 2. Teleport lokal (mode lama): pemain di-teleport halus ke teleportPosition.
 // Pemain yang nyawanya habis saat jatuh -> GameStarter.OnPlayerDeath (layar kemenangan).
 // Dipakai/dihubungkan ke: PlayerController (HandleRespawning/SetControllable/Grounded),
-// Damageable.ResetHealth, FallMapSwitcher (ganti map), GameStarter.OnPlayerDeath.
+// Damageable.ResetHealth, GameStarter (ganti map), GameStarter.OnPlayerDeath.
 // Setup: taruh di GameObject Deadzone tiap map, pastikan Collider2D-nya Is Trigger.
 // ============================================================
 using UnityEngine;
@@ -15,7 +15,7 @@ using System.Collections;
 public class DeadzoneHandler : MonoBehaviour
 {
     [Header("Mode")]
-    [Tooltip("TRUE: pemain jatuh -> pindah ke map berikutnya (butuh FallMapSwitcher di scene). " +
+    [Tooltip("TRUE: pemain jatuh -> pindah ke map berikutnya (butuh MapsController di scene). " +
              "FALSE: pemain jatuh -> teleport halus ke teleportPosition (mode lama).")]
     [SerializeField] private bool switchMapOnFall = true;
 
@@ -54,24 +54,25 @@ public class DeadzoneHandler : MonoBehaviour
         // Kunci kontrol selama proses pindah map
         player.SetControllable(false);
 
-        // Pemain yang nyawanya sudah habis -> langsung kalah, tidak ikut pindah map
+        // Hati habis -> eliminasi (ring-out), tidak ikut pindah map
         var damageable = player.GetComponentInChildren<Damageable>();
-        if (damageable != null && damageable.maxHearts <= 0)
+        damageable?.LoseHeart(); // penalti jatuh: PEMAIN YANG JATUH kehilangan 1 hati (pemain lain aman)
+        if (damageable == null || damageable.maxHearts <= 0)
         {
             HandleDeath(player);
             isProcessing = false;
             yield break;
         }
 
-        if (FallMapSwitcher.Instance != null)
+        if (GameStarter.Instance != null)
         {
-            FallMapSwitcher.Instance.SwitchToNextMap();
-            // Sisanya (fade, teleport, reset HP, buka kontrol) ditangani FallMapSwitcher
+            GameStarter.Instance.SwitchToNextVariant();
+            // Sisanya (fade, teleport, reset HP, buka kontrol) ditangani GameStarter (SwitchMapRoutine)
         }
         else
         {
-            // Fallback: FallMapSwitcher belum terpasang -> teleport lokal + warning agar terlihat
-            Debug.LogWarning("[DeadzoneHandler] Switch Map On Fall aktif tapi FallMapSwitcher tidak ada di scene. " +
+            // Fallback: MapsController belum terpasang -> teleport lokal + warning agar terlihat
+            Debug.LogWarning("[DeadzoneHandler] Switch Map On Fall aktif tapi MapsController tidak ada di scene. " +
                              "Fallback ke teleport lokal.");
             yield return TeleportRoutine(player);
         }
@@ -87,6 +88,7 @@ public class DeadzoneHandler : MonoBehaviour
         var damageable = player.GetComponentInChildren<Damageable>();
         if (damageable != null)
         {
+            damageable.LoseHeart(); // penalti jatuh: kehilangan 1 hati
             damageable.ResetHealth();
 
             // Nyawa habis -> serahkan ke GameStarter (layar kemenangan lawan)

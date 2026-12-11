@@ -187,20 +187,16 @@ public class Damageable : MonoBehaviour
         return Physics2D.OverlapCircle(groundCheckPoint.position, groundCheckRadius, whatIsGround);
     }
 
-    // Mereset nyawa objek
+    // Reset damage% SAJA — tanpa kehilangan hati.
+    // (Dipakai saat cycle map: pemain yang gak jatuh gak boleh kena penalti.)
     public void ResetHealth()
     {
         currentHealth = 0;
-        if (maxHearts > 0)
-        {
-            maxHearts--; // Kehilangan satu hati saat reset/masuk deadzone
-            Debug.Log($"Health reset to {currentHealth} for {gameObject.name}. Hearts left: {maxHearts}");
-        }
 
         // Perbarui UI sel individu untuk persentase damage dan warna
         if (cellUI != null)
         {
-            cellUI.UpdateMaskColor(this); // Ini akan memperbarui warna dan teks damage menjadi 0% sekaligus
+            cellUI.UpdateMaskColor(this);
             Debug.Log($"Updated UI for {gameObject.name} - Health: {currentHealth}%, Hearts: {maxHearts}");
         }
         else
@@ -208,19 +204,47 @@ public class Damageable : MonoBehaviour
             Debug.LogWarning($"cellUI is null for {gameObject.name}. Cannot update damage UI.");
         }
 
-        // Perbarui UI melalui grid (untuk hati) â€” index pemain ditentukan urutan spawn di GameStarter
-        if (GameStarter.Instance != null && GameStarter.Instance.ingameGridUI != null)
-        {
-            int playerIndex = GameStarter.Instance.GetPlayerIndex(gameObject);
-            GameStarter.Instance.ingameGridUI.UpdateAllHearts(new Dictionary<int, int>
-            {
-                { playerIndex < 0 ? 1 : playerIndex, maxHearts }
-            });
-        }
-        else
+        // Perbarui hati via grid — index pemain dari urutan spawn di GameStarter
+        UpdateHeartsUI();
+    }
+
+    // Kehilangan SATU hati (penalti jatuh ke deadzone) + update UI
+    public void LoseHeart()
+    {
+        if (maxHearts > 0) maxHearts--;
+        Debug.Log($"[Damageable] {gameObject.name} kehilangan hati. Sisa: {maxHearts}");
+        UpdateHeartsUI();
+    }
+
+    // Perbarui hati di UI grid sesuai index pemain yang benar.
+    // gameObject komponen ini = Hurtbox (CHILD), bukan root pemain — jadi index
+    // dicari dengan menelusuri parent sampai ketemu yang terdaftar di spawnedPlayers.
+    // Kalau sampai root tetap gak ketemu: JANGAN menulis ke sel pemain lain!
+    private void UpdateHeartsUI()
+    {
+        if (GameStarter.Instance == null || GameStarter.Instance.ingameGridUI == null)
         {
             Debug.LogError($"IngameGridUI or GameStarter instance is not assigned for {gameObject.name}.");
+            return;
         }
+
+        int playerIndex = -1;
+        Transform t = transform;
+        while (t != null && playerIndex < 0)
+        {
+            playerIndex = GameStarter.Instance.GetPlayerIndex(t.gameObject);
+            t = t.parent;
+        }
+
+        if (playerIndex < 0)
+        {
+            Debug.LogWarning($"[Damageable] {gameObject.name} tidak terdaftar di spawnedPlayers — UI hati tidak diperbarui.");
+            return;
+        }
+        GameStarter.Instance.ingameGridUI.UpdateAllHearts(new Dictionary<int, int>
+        {
+            { playerIndex, maxHearts }
+        });
     }
 
     // Kilat warna saat terkena hit berdasarkan nyawa (gradasi halus: 0=putih terang, 150=kuning, 300=merah)

@@ -1,9 +1,9 @@
-// ============================================================
-// SimpleFightCamera — Kamera gameplay custom TANPA Cinemachine:
+﻿// ============================================================
+// SimpleFightCamera â€” Kamera gameplay custom TANPA Cinemachine:
 // follow titik tengah kedua pemain (tag "Player") + zoom dinamis mengikuti
-// jarak pemain + clamp posisi ke bounds map aktif (dari FallMapSwitcher).
+// jarak pemain + clamp posisi ke bounds map aktif (dari MapsController).
 // Dipakai/dihubungkan ke: Main Camera (add component ini di sana),
-// FallMapSwitcher/GameStarter.ApplyCameraBounds -> SetBounds(Collider2D),
+// MapsController/GameStarter.ApplyCameraBounds -> SetBounds(Collider2D),
 // TargetGroupManager tidak lagi diperlukan untuk kamera.
 // Setup: Add Component ke Main Camera, slot bounds auto terisi saat match
 // (via GameStarter.ApplyCameraBounds), atau drag manual untuk test cepat.
@@ -29,7 +29,7 @@ public class SimpleFightCamera : MonoBehaviour
     [SerializeField, Tooltip("Kehalusan zoom (besar = cepat).")]
     private float zoomDamping = 5f;
 
-    [Header("Bounds (auto dari FallMapSwitcher, boleh drag manual untuk test)")]
+    [Header("Bounds (auto dari MapsController, boleh drag manual untuk test)")]
     [SerializeField] private Collider2D currentBounds;
     [SerializeField, Tooltip("Margin dari tepi bounds (unit).")]
     private float edgePadding = 0.5f;
@@ -43,7 +43,7 @@ public class SimpleFightCamera : MonoBehaviour
         cam.orthographic = true; // Kamera fight 2D pasti ortho
     }
 
-    // Dipanggil GameStarter.ApplyCameraBounds / FallMapSwitcher saat ganti map.
+    // Dipanggil GameStarter.ApplyCameraBounds / MapsController saat ganti map.
     public void SetBounds(Collider2D newBounds)
     {
         currentBounds = newBounds;
@@ -91,7 +91,7 @@ public class SimpleFightCamera : MonoBehaviour
         transform.position = Vector3.Lerp(transform.position, targetPos, followDamping * Time.deltaTime);
         cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, targetSize, zoomDamping * Time.deltaTime);
 
-        // 4. Clamp ke bounds map aktif (SELALU paling akhir — kamera tidak mungkin keluar)
+        // 4. Clamp ke bounds map aktif (SELALU paling akhir â€” kamera tidak mungkin keluar)
         ClampToBounds();
     }
 

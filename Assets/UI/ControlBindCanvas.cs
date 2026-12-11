@@ -31,6 +31,9 @@ public class ControlBindCanvas : MonoBehaviour
     [Header("Scene Reference")]
     [Tooltip("CharacterSelection untuk menerima hasil binding.")]
     [SerializeField] private CharacterSelection characterSelection;
+    [Tooltip("Panel MainMenu — dibuka kalau Esc/B ditekan sebelum ada yang bind. " +
+             "Kosong = otomatis ambil dari CharacterSelection.mainMenuPanel.")]
+    [SerializeField] private GameObject mainMenuPanel;
 
     [Header("Debug Binding Inspector (OnGUI)")]
     [Tooltip("Tampilkan tabel binding di layar (Game view) saat Play.")]
@@ -62,6 +65,19 @@ public class ControlBindCanvas : MonoBehaviour
     private void OnEnable()
     {
         ResetBinding();
+    }
+
+    // Mundur ke Main Menu (sebelum binding apapun dilakukan)
+    public void BackToMainMenu()
+    {
+        if (mainMenuPanel == null && characterSelection != null)
+            mainMenuPanel = characterSelection.mainMenuPanel;
+
+        ResetBinding();
+        if (bindCanvasPanel != null) bindCanvasPanel.SetActive(false);
+        // Matikan canvas ROOT supaya bisa dibuka ULANG dari menu kapanpun
+        gameObject.SetActive(false);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
     }
 
     public void ResetBinding()
@@ -130,6 +146,13 @@ public class ControlBindCanvas : MonoBehaviour
         }
         if (cancelAll)
         {
+            // Belum ada satu pun yang bind (masih nunggu P1) -> mundur ke Main Menu.
+            // Lagi di tengah/tape binding -> ulang dari P1 (perilaku lama).
+            if (phase == SelectionPhase.WaitingP1)
+            {
+                BackToMainMenu();
+                return;
+            }
             ResetBinding();
             return;
         }
@@ -263,6 +286,9 @@ public class ControlBindCanvas : MonoBehaviour
 
         if (characterSelectionPanel != null) characterSelectionPanel.SetActive(true);
         if (bindCanvasPanel != null) bindCanvasPanel.SetActive(false);
+        // Matikan canvas ROOT — supaya komponen ini berhenti memproses input
+        // dan bisa dibuka lagi dari awal nanti (OnEnable -> ResetBinding).
+        gameObject.SetActive(false);
     }
 
     // Tabel binding di layar (OnGUI) — live saat layar bind aktif.

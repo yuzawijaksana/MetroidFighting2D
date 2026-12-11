@@ -1,11 +1,11 @@
-// ============================================================
-// CameraBoundsClamp — Alternatif CinemachineConfiner2D: membatasi posisi
+﻿// ============================================================
+// CameraBoundsClamp â€” Alternatif CinemachineConfiner2D: membatasi posisi
 // kamera secara manual SETELAH CinemachineBrain selesai menggerakkan kamera.
 // Dipasang di GameObject yang sama dengan CinemachineBrain (kamera utama).
-// Dipakai/dihubungkan ke: FallMapSwitcher / GameStarter.ApplyCameraBounds ->
+// Dipakai/dihubungkan ke: MapsController / GameStarter.ApplyCameraBounds ->
 // SetBounds(Collider2D) saat ganti map; PolygonCollider2D CameraBounds tiap map.
-// PENTING: DefaultExecutionOrder(99999) memastikan clamp jalan PALING AKHIR —
-// setelah CinemachineBrain menulis posisi — jadi tidak ada yang menimpa hasil clamp.
+// PENTING: DefaultExecutionOrder(99999) memastikan clamp jalan PALING AKHIR â€”
+// setelah CinemachineBrain menulis posisi â€” jadi tidak ada yang menimpa hasil clamp.
 // ============================================================
 using UnityEngine;
 
@@ -27,7 +27,7 @@ public class CameraBoundsClamp : MonoBehaviour
         if (cam == null) cam = Camera.main;
     }
 
-    // Ganti bounds saat pindah map (dipanggil FallMapSwitcher / GameStarter).
+    // Ganti bounds saat pindah map (dipanggil MapsController / GameStarter).
     public void SetBounds(Collider2D newBounds)
     {
         currentBounds = newBounds;

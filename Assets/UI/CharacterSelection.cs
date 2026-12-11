@@ -15,6 +15,14 @@ public class CharacterSelection : MonoBehaviour
 {
     public List<CharacterCard> characterCards;
     public GameObject characterCardPrefab;
+
+    [Header("Grid tujuan (Assign di Inspector)")]
+    [Tooltip("Grid tempat kartu karakter & indikator P1/P2 dimasukkan. " +
+             "Kosong = pakai objek tempat komponen ini nempel.")]
+    [SerializeField] private RectTransform characterGrid;
+
+    // Parent aktif untuk kartu & indikator (grid eksplisit, atau fallback ke transform)
+    private Transform CardParent => characterGrid != null ? characterGrid : transform;
     public GameObject player1Indicator;
     public GameObject player2Indicator;
     public GameObject mainMenuPanel; // Assign GameObject panel MainMenu Anda
@@ -23,6 +31,10 @@ public class CharacterSelection : MonoBehaviour
     public GameObject countdownTextObject; // Assign UI Text untuk countdown (opsional)
     public GameStarter gameStarter; // Assign ini di inspector
     public GameObject readyIndicator; // Assign di inspector, ditampilkan saat kedua pemain siap
+
+    [Header("Map Selection (auto-wire, tak perlu drag)")]
+    [Tooltip("GameObject MapSelection — diaktifkan setelah kedua pemain konfirmasi. Kosong = auto-detect di scene.")]
+    [SerializeField] private GameObject mapSelectionCanvas;
 
     [Header("Join UI (Assign di Inspector)")]
     [Tooltip("Teks status pemain 1 (mis. 'P1: TEKAN TOMBOL' -> 'P1 SIAP!').")]
@@ -44,6 +56,7 @@ public class CharacterSelection : MonoBehaviour
 
     // Debounce navigasi (keyboard/stick sama-sama menghasilkan nilai kontinu)
     private float navCooldown = 0.25f;
+    private float bothReadyTimer; // hitung mundur otomatis lanjut ke Map Selection
     private float player1NavTimer = 0f;
     private float player2NavTimer = 0f;
 
@@ -63,39 +76,63 @@ public class CharacterSelection : MonoBehaviour
     private Vector2 player2TargetAnchoredPos;
     public float indicatorMoveSpeed = 10f;
 
+    [Header("Posisi Indikator")]
+    [Tooltip("Jarak indikator dari TEPI kartu (unit). P1 di atas, P2 di bawah.")]
+    [SerializeField] private float indicatorEdgeMargin = 20f;
+
     // Start dipanggil sekali sebelum eksekusi pertama Update setelah MonoBehaviour dibuat
     void Start()
     {
+        // Auto-wire MapSelection jika slot kosong (cari di scene, termasuk yang nonaktif)
+        if (mapSelectionCanvas == null)
+        {
+            var found = FindFirstObjectByType<MapSelection>(FindObjectsInactive.Include);
+            if (found != null) mapSelectionCanvas = found.gameObject;
+        }
+
         foreach (CharacterCard card in characterCards)
         {
             spawnCharacterCard(card);
         }
-        // Pastikan indikator di-parent-kan ke grid (transform ini)
+        // Pastikan indikator di-parent-kan ke panel ini (satu space dengan kartu)
         if (player1Indicator != null)
         {
-            player1Indicator.transform.SetParent(transform, false);
-            player1Indicator.transform.SetSiblingIndex(0); // Teratas hierarki (di belakang konten grid)
+            player1Indicator.transform.SetParent(CardParent, false);
+            player1Indicator.transform.SetAsLastSibling(); // Digambar paling akhir = di depan kartu
         }
         if (player2Indicator != null)
         {
-            player2Indicator.transform.SetParent(transform, false);
-            player2Indicator.transform.SetAsLastSibling(); // Terbawah hierarki (di atas konten grid)
+            player2Indicator.transform.SetParent(CardParent, false);
+            player2Indicator.transform.SetAsLastSibling();
         }
 
         // Set teks status join awal
         UpdateJoinTexts();
 
+        // Kartu sudah di-spawn — snap & tampilkan indikator sekarang
         StartCoroutine(MoveIndicatorsNextFrame());
     }
 
     void OnEnable()
     {
+        // Indikator = instance PERMANEN di scene (assign di Inspector, tanpa clone)
+        player1Indicator = EnsureSceneIndicator(player1Indicator, "P1Indicator");
+        player2Indicator = EnsureSceneIndicator(player2Indicator, "P2Indicator");
+
         // Bersihkan data GameStarter saat CharacterSelection diakses
         if (gameStarter != null)
         {
             gameStarter.ClearGameState();
         }
         ResetSelection(); // Reset state pilihan lokal
+
+        // Reparent indikator balik ke grid tujuan (jika sempat "nyangkut" di MapSelection
+        // atau Main Menu)
+        if (player1Indicator != null) player1Indicator.transform.SetParent(CardParent, false);
+        if (player2Indicator != null) player2Indicator.transform.SetParent(CardParent, false);
+
+        // Snap posisi indikator di akhir frame (setelah layout grid jadi) + tampilkan
+        StartCoroutine(MoveIndicatorsNextFrame());
 
         // Aktifkan map UI untuk navigasi selection (keyboard + gamepad)
         if (uiInputs == null) uiInputs = new GameInputs();
@@ -107,15 +144,43 @@ public class CharacterSelection : MonoBehaviour
         if (uiInputs != null) uiInputs.UI.Disable();
     }
 
+    // Kalau slot masih berisi prefab asset (bukan objek scene), Instantiate dulu.
+    // Indikator juga diberi LayoutElement.ignoreLayout supaya tidak diseret
+    // Grid Layout Group milik grid (posisinya dikendalikan script, bukan layout).
+    private GameObject EnsureSceneIndicator(GameObject slot, string instanceName)
+    {
+        if (slot == null) return null;
+        if (!slot.scene.IsValid()) // prefab asset belum punya scene = masih asset
+        {
+            slot = Instantiate(slot, CardParent);
+            slot.name = instanceName;
+            slot.SetActive(false); // Sembunyikan sampai posisi pertama ke-set (biar gak muncul di tengah)
+        }
+        var layout = slot.GetComponent<LayoutElement>();
+        if (layout == null) layout = slot.AddComponent<LayoutElement>();
+        layout.ignoreLayout = true;
+        return slot;
+    }
+
     private System.Collections.IEnumerator MoveIndicatorsNextFrame()
     {
         yield return new WaitForEndOfFrame();
+        // Frame pertama sebelum kartu di-spawn: target belum ada, jangan aktifkan
+        // indikator (biar gak muncul di tengah). Coroutine lain dijalankan ulang
+        // setelah kartu jadi (di Start / OnEnable berikutnya).
+        if (spawnedCards.Count == 0) yield break;
         HighlightSelections();
         // Langsung set indikator ke anchored position yang benar saat mulai
         if (player1Indicator != null)
+        {
             player1Indicator.GetComponent<RectTransform>().anchoredPosition = player1TargetAnchoredPos;
+            if (!player1Indicator.activeSelf) player1Indicator.SetActive(true);
+        }
         if (player2Indicator != null)
+        {
             player2Indicator.GetComponent<RectTransform>().anchoredPosition = player2TargetAnchoredPos;
+            if (!player2Indicator.activeSelf) player2Indicator.SetActive(true);
+        }
     }
 
     void Update()
@@ -260,9 +325,15 @@ public class CharacterSelection : MonoBehaviour
             if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
         }
 
-        // Mulai game jika keduanya konfirmasi + Start (Enter / NumpadEnter / Start gamepad)
-        if (player1Confirmed && player2Confirmed && uiInputs.UI.StartMatch.WasPressedThisFrame())
+        // Lanjut OTOMATIS ke Map Selection saat kedua pemain SIAP (tanpa Enter).
+        // Ada jeda 0.8 detik: kalau ada yang batalkan SIAP selama jeda, gak jadi lanjut.
+        if (player1Confirmed && player2Confirmed)
         {
+            bothReadyTimer += Time.unscaledDeltaTime;
+            if (bothReadyTimer >= 0.8f)
+            {
+                bothReadyTimer = 0f;
+        
             if (gameStarter != null)
             {
                 // Forward hasil binding device (dari ControlBindCanvas) ke GameStarter
@@ -274,7 +345,7 @@ public class CharacterSelection : MonoBehaviour
 
                 // Log tabel: semua data yang dikirim ke GameStarter saat mulai
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("=== CharacterSelection — StartGame: data dikirim ke GameStarter ===");
+                sb.AppendLine("=== CharacterSelection — Membuka Map Selection: data dikirim ===");
                 sb.AppendLine("+---------+----------------------+--------------------------+---------------------------+");
                 sb.AppendLine("| Pemain  | Device               | Karakter                 | Status Konfirmasi         |");
                 sb.AppendLine("+---------+----------------------+--------------------------+---------------------------+");
@@ -291,12 +362,36 @@ public class CharacterSelection : MonoBehaviour
                     new List<string> { "Player 1", "Player 2" },
                     new List<CharacterCard> { characterCards[player1Index], characterCards[player2Index] }
                 );
-
-                gameStarter.StartGame();
             }
+
+            // BUKAN langsung StartGame — buka MapSelection untuk pilih map dulu
             if (characterSelectionPanel != null) characterSelectionPanel.SetActive(false);
-            if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+            var mapSelection = FindFirstObjectByType<MapSelection>(FindObjectsInactive.Include);
+            if (mapSelection != null) mapSelection.Show();
+            else if (mapSelectionCanvas != null) mapSelectionCanvas.SetActive(true);
+            }
         }
+        else
+        {
+            bothReadyTimer = 0f; // ada yang batalkan SIAP -> timer direset
+        }
+    }
+
+    // Dipanggil MapSelection saat Cancel — buka lagi layar ini (indikator
+    // otomatis dipulangkan oleh OnEnable)
+    public void ShowFromMapSelection()
+    {
+        if (characterSelectionPanel != null) characterSelectionPanel.SetActive(true);
+    }
+
+    // Binding device hasil ControlBindCanvas — dipakai MapSelection saat layar map dibuka
+    public void GetBindings(out int p1GamepadId, out int p1KeyboardSlot,
+                            out int p2GamepadId, out int p2KeyboardSlot)
+    {
+        p1GamepadId = this.player1GamepadId;
+        p1KeyboardSlot = this.player1KeyboardSlot;
+        p2GamepadId = this.player2GamepadId;
+        p2KeyboardSlot = this.player2KeyboardSlot;
     }
 
     // Menangani input satu pemain dari keyboard slot-nya ATAU gamepad yang sudah dia klaim.
@@ -479,7 +574,7 @@ public class CharacterSelection : MonoBehaviour
 
     private void spawnCharacterCard(CharacterCard card)
     {
-        GameObject characterCard = Instantiate(characterCardPrefab, transform);
+        GameObject characterCard = Instantiate(characterCardPrefab, CardParent);
         spawnedCards.Add(characterCard);
 
         Transform nameTransform = characterCard.transform.Find("Name");
@@ -524,16 +619,38 @@ public class CharacterSelection : MonoBehaviour
 
     private void HighlightSelections()
     {
-        // Set anchored position tujuan untuk pergerakan halus
+        // Set anchored position tujuan untuk pergerakan halus.
+        // Offset dihitung dari TINGGI kartu (bukan angka tetap) + margin.
+        // Kalau kedua pemain pilih kartu YANG SAMA: P1 & P2 berdampingan di ATAS kartu
+        // (P1 kiri, P2 kanan) supaya kedua indikator terlihat bersamaan.
+        bool sameCard = player1Index == player2Index;
+
+        // Samakan anchor & pivot indikator dengan kartu — tanpa ini, indikator dengan
+        // pivot kiri-bawah akan meleset karena "anchoredPosition"-nya beda acuan.
         if (player1Indicator != null && player1Index >= 0 && player1Index < spawnedCards.Count)
         {
             var cardRect = spawnedCards[player1Index].GetComponent<RectTransform>();
-            player1TargetAnchoredPos = cardRect.anchoredPosition + new Vector2(0, 70); // Di atas kartu
+            var indRect = player1Indicator.GetComponent<RectTransform>();
+            indRect.anchorMin = cardRect.anchorMin;
+            indRect.anchorMax = cardRect.anchorMax;
+            indRect.pivot = cardRect.pivot;
+
+            float offset = cardRect.rect.height * 0.5f + indicatorEdgeMargin;
+            float sideX = sameCard ? -cardRect.rect.width * 0.22f : 0f; // P1 geser kiri
+            player1TargetAnchoredPos = cardRect.anchoredPosition + new Vector2(sideX, offset);
         }
         if (player2Indicator != null && player2Index >= 0 && player2Index < spawnedCards.Count)
         {
             var cardRect = spawnedCards[player2Index].GetComponent<RectTransform>();
-            player2TargetAnchoredPos = cardRect.anchoredPosition + new Vector2(0, -70); // Di bawah kartu
+            var indRect = player2Indicator.GetComponent<RectTransform>();
+            indRect.anchorMin = cardRect.anchorMin;
+            indRect.anchorMax = cardRect.anchorMax;
+            indRect.pivot = cardRect.pivot;
+
+            float offset = cardRect.rect.height * 0.5f + indicatorEdgeMargin;
+            // P2 juga selalu di ATAS kartu; kalau kartunya sama dengan P1, geser kanan
+            float sideX = sameCard ? cardRect.rect.width * 0.22f : 0f;
+            player2TargetAnchoredPos = cardRect.anchoredPosition + new Vector2(sideX, offset);
         }
 
         // Tebalkan teks label indikator (bukan panahnya) saat terkunci
